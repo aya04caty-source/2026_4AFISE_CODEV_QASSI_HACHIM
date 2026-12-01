@@ -1,0 +1,34 @@
+# Propriété du code.
+#
+# Convention de l'équipe :
+#   QASSI  -> Interface  (src/ui, src/app, e2e, Docker)
+#   HACHIM -> Moteur     (src/domain, src/engine, tests unitaires)
+#
+# ATTENTION : si les pseudos GitHub sont inversés, échanger les handles
+# sur les lignes marquées « role: interface » et « role: moteur ».
+
+# --- Défaut : tout changement est relu par les deux ---
+* @aya04caty-source @Meryem2720
+
+# --- role: moteur (HACHIM) ---
+/src/domain/     @Meryem2720
+/src/engine/     @Meryem2720
+/tests/unit/     @Meryem2720
+
+# --- role: interface (QASSI) ---
+/src/ui/         @aya04caty-source
+/src/app/        @aya04caty-source
+/public/         @aya04caty-source
+/e2e/            @aya04caty-source
+Dockerfile       @aya04caty-source
+docker-compose.yml @aya04caty-source
+
+# --- Fichiers PROTÉGÉS : modification validée par les deux ---
+# Le contrat est le seul point de contact entre le moteur et l'interface.
+# Tout changement ici est additif et relu par les deux.
+/src/domain/contracts/  @aya04caty-source @Meryem2720
+/package.json           @aya04caty-source @Meryem2720
+/package-lock.json      @aya04caty-source @Meryem2720
+/AGENTS.md              @aya04caty-source @Meryem2720
+/docs/                  @aya04caty-source @Meryem2720
+/.github/               @aya04caty-source @Meryem2720

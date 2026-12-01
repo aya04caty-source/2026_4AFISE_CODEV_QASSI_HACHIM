@@ -1,0 +1,18 @@
+# Normalisation des fins de ligne.
+# Sans ce fichier, chaque fichier modifié par un membre sur Windows apparaît
+# entièrement modifié chez l'autre (CRLF vs LF) et les diffs deviennent illisibles.
+* text=auto eol=lf
+
+# Fichiers qui doivent rester binaires (pas de conversion de fin de ligne)
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.mp4   binary
+*.pdf   binary
+*.zip   binary

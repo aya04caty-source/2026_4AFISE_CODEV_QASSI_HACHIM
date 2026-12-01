@@ -1,0 +1,298 @@
+# Modèle de domaine — Clinique sous pression
+
+**Version** : 0.1 (M0) · **Périmètre** : maison de santé pluriprofessionnelle, une journée, cinq jours liés
+
+Ce document décrit **le domaine simulé** : ses entités, ses processus, ses contraintes et ses mécanismes
+de gestion. Il fait foi pour le vocabulaire utilisé dans le code (`src/domain/`) et dans le PRD.
+
+> **Principe directeur** : la fidélité du modèle prime sur la sophistication graphique.
+> Un comportement du domaine doit pouvoir être **expliqué à un professionnel de santé** et reconnu par lui
+> comme plausible.
+
+---
+
+## 1. Contexte délimité
+
+Le jeu modélise **l'organisation d'une maison de santé**, pas la médecine.
+
+| Dans le contexte | Hors contexte |
+|---|---|
+| l'arrivée et le parcours des patients | la symptomatologie |
+| l'affectation des professionnels | le diagnostic |
+| la gestion des salles et équipements | la posologie, les traitements |
+| le planning, la fatigue, le budget | les données de santé réelles |
+| la conformité et la qualité de service | la responsabilité médicale |
+
+Cette frontière est structurelle : **aucun objet du domaine ne représente une pathologie**. Le motif de
+consultation est une **catégorie organisationnelle** (`consultation`, `suivi_chronique`, `vaccination`,
+`examen`, `urgence_légère`) qui détermine une durée, une ressource et un circuit — rien de plus.
+
+---
+
+## 2. Langage ubiquitaire
+
+| Terme | Sens dans le jeu | Ne pas confondre avec |
+|---|---|---|
+| **Patient** | usager en cours de parcours dans le cabinet | une pathologie |
+| **Professionnel** | membre de l'équipe (médecin, infirmier, secrétaire, technicien) | un rôle médical prescripteur |
+| **Salle** | espace physique à capacité et usage définis | un équipement |
+| **Équipement** | dispositif technique partagé (ECG, écho, analyseur) | une salle |
+| **File** | ensemble ordonné de patients en attente | une simple liste |
+| **Parcours** | enchaînement d'étapes d'un patient | un protocole de soins |
+| **Créneau** | unité de temps réservable dans l'agenda | un rendez-vous nominatif |
+| **Journée** | 8 h simulées | une session de jeu réelle |
+| **Événement** | perturbation horodatée de l'état | une décision du joueur |
+
+---
+
+## 3. Entités
+
+### 3.1 Patient
+
+Entité centrale, dotée d'un cycle de vie.
+
+| Attribut | Type | Rôle |
+|---|---|---|
+| `id` | identifiant | unicité |
+| `age` | entier | influence la durée de consultation et la priorité |
+| `motif` | `PatientMotive` | détermine la durée, la ressource et le circuit |
+| `priorite` | 1–5 | ordre dans la file, révisable par le joueur |
+| `phase` | `PatientPhase` | position dans le parcours |
+| `patience` | 0–100 | décroît en attente ; à 0, le patient part |
+| `satisfaction` | 0–100 | alimentée par l'attente, la durée, l'accueil |
+| `tempsAttente` | minutes | cumul d'attente, source du KPI Accès |
+| `professionnelAssigne` | référence | praticien en charge |
+| `salle` | référence | salle occupée |
+| `equipementRequis` | référence, optionnel | pour les motifs nécessitant un examen |
+| `chronique` | booléen | active le suivi obligatoire (Qualité) |
+
+**Machine à états :**
+
+```
+arriving → reception → waiting → consulting → [exam] → billing → leaving → left
+                │                                   │
+                └──────────────► left ◄─────────────┘
+                            (abandon ou départ)
+```
+
+**Invariants :**
+- un patient en `waiting` n'a ni professionnel ni salle affectés ;
+- un patient en `consulting` a **exactement** un professionnel et une salle ;
+- `patience = 0` provoque une transition vers `left` et incrémente `patientsAbandonnes` ;
+- un patient `left` ne peut plus être affecté.
+
+### 3.2 Professionnel
+
+| Attribut | Type | Rôle |
+|---|---|---|
+| `id` | identifiant | unicité |
+| `role` | `StaffRole` | médecin généraliste, spécialiste, infirmier, secrétaire, technicien |
+| `competence` | 0–100 | réduit la probabilité d'erreur |
+| `vitesse` | 0–100 | réduit la durée de consultation |
+| `fatigue` | 0–100 | cumulative sur la campagne ; dégrade vitesse et qualité |
+| `disponible` | booléen | faux si en pause, en retard, absent |
+| `finDeService` | minute | heure de fin de vacation |
+| `patientEnCours` | référence | exclusivité : un professionnel, un patient |
+
+**Contraintes :**
+- un professionnel ne traite qu'**un patient à la fois** ;
+- **pause légale obligatoire** : au-delà de 4 h continues, la fatigue croît plus vite et le contrôle
+  surprise relève une non-conformité ;
+- `fatigue ≥ 80` : probabilité d'erreur fortement augmentée et risque de départ en fin de journée.
+
+### 3.3 Salle
+
+| Attribut | Type | Rôle |
+|---|---|---|
+| `id` | identifiant | unicité |
+| `type` | `RoomKind` | accueil, salle d'attente, cabinet, salle d'examen, laboratoire, caisse |
+| `capacite` | entier | pour la salle d'attente : au-delà, risque de contagion et chute de satisfaction |
+| `ouverte` | booléen | une salle fermée ne reçoit personne |
+| `occupants` | liste | patients présents |
+
+**Invariants :** une salle de type `cabinet` ne reçoit qu'un patient à la fois ; la salle d'attente peut
+accueillir plusieurs patients mais sa **saturation** est un signal du domaine, pas un simple décor.
+
+### 3.4 Équipement
+
+| Attribut | Type | Rôle |
+|---|---|---|
+| `id` | identifiant | unicité |
+| `type` | `EquipmentKind` | ECG, écho, analyseur biologique |
+| `operationnel` | booléen | état de marche |
+| `salleRequise` | référence | localisation |
+| `dureeReparation` | minutes | indisponibilité après panne |
+
+**Invariant :** un patient nécessitant un équipement indisponible **reste bloqué** en attente d'examen ;
+il ne disparaît pas et sa patience continue de décroître.
+
+### 3.5 Cabinet (agrégat racine)
+
+Regroupe l'état global d'une journée :
+
+```
+Cabinet {
+  jour, minute, graine
+  tresorerie, marge
+  reputation            // module le taux d'arrivée
+  patients[], professionnels[], salles[], equipements[]
+  file[]                // ordre effectif de passage
+  evenementsActifs[]
+  journal[]             // trace horodatée des faits marquants
+}
+```
+
+`reputation` est une **boucle de rétroaction** : une bonne réputation augmente les arrivées, donc la
+difficulté. Le jeu se durcit par le succès, sans réglage artificiel de difficulté.
+
+---
+
+## 4. Objets-valeurs
+
+| Objet | Représentation | Règle |
+|---|---|---|
+| `Duree` | minutes entières ≥ 0 | jamais négative |
+| `Argent` | centimes, entier | jamais de flottant (arrondi monétaire) |
+| `Priorite` | 1–5 | 1 = le plus urgent |
+| `Score` | 0–100 | borné, jamais hors intervalle |
+| `Graine` | entier 32 bits | fixe toute la partie |
+| `Tick` | entier croissant | source unique du temps |
+
+**Aucun objet-valeur ne dépend d'une horloge système.** Le temps est **toujours** celui du tick courant.
+
+---
+
+## 5. Processus du domaine
+
+| # | Processus | Entrées | Sorties | Règles structurantes |
+|---|---|---|---|---|
+| P1 | **Arrivée** | taux horaire, réputation, créneaux | nouveaux patients | profil d'arrivée par heure de la journée (pic 8 h–10 h) |
+| P2 | **Accueil / check-in** | patient, secrétaire | patient en file | un secrétaire traite un patient à la fois ; file d'accueil si surcharge |
+| P3 | **Triage** | patient, motif, âge | priorité | priorité révisable ; urgence légère passe avant un suivi non urgent |
+| P4 | **File d'attente** | patients, priorités | prochain patient | ordre par priorité puis par ancienneté ; patience décroissante |
+| P5 | **Consultation** | patient, professionnel, salle | patient traité | durée = base(motif) × facteur(vitesse) × facteur(fatigue) |
+| P6 | **Examen** | patient, équipement | résultat | bloquant si équipement indisponible |
+| P7 | **Facturation** | patient, caisse | recette | tarif par type d'acte ; tiers payant = encaissement différé |
+| P8 | **Départ** | patient | libération des ressources | libère salle et professionnel, met à jour les KPI |
+| P9 | **Fin de journée** | état | bilan, score, titre | les patients restants partent sans consultation (accès, réputation) |
+
+### 5.1 Durées de référence
+
+| Motif | Durée de base | Ressource |
+|---|---|---|
+| Consultation simple | 15 min | cabinet + médecin |
+| Suivi chronique | 20 min | cabinet + médecin |
+| Vaccination | 10 min | cabinet + infirmier |
+| Examen (ECG, écho) | 15 min | salle d'examen + technicien + équipement |
+| Urgence légère | 20 min | cabinet + médecin |
+
+Ces valeurs sont **paramétrables** et vivent dans une configuration typée, pas dans le code.
+
+---
+
+## 6. Contraintes du domaine
+
+| Contrainte | Nature | Conséquence si violée |
+|---|---|---|
+| Un professionnel = un patient | physique | impossible (invariant) |
+| Un cabinet = un patient | physique | impossible (invariant) |
+| Pause légale après 4 h | réglementaire | non-conformité au contrôle, fatigue accélérée |
+| Salle d'attente saturée | opérationnelle | contagion, chute de satisfaction |
+| Équipement indisponible | matérielle | patients bloqués |
+| Trésorerie négative | économique | état d'échec au-delà du seuil |
+| Fatigue ≥ 80 | humaine | erreurs, démissions |
+| Patients restants à la fermeture | éthique | perte d'accès, réputation |
+
+---
+
+## 7. Leviers du joueur (mécanismes de gestion)
+
+Le sujet exige que l'utilisateur **influe significativement** sur la simulation. Les leviers sont :
+
+| Levier | Portée | Effet sur le domaine |
+|---|---|---|
+| Prioriser la file | immédiat | réordonne P4, redistribue l'attente |
+| Affecter un professionnel | immédiat | déclenche P5 |
+| Ouvrir / fermer une salle | journée | change la capacité disponible |
+| Ajouter / retirer des créneaux | journée | change le taux d'arrivée (P1) |
+| Appeler un renfort | journée | ajoute un professionnel temporaire, coût immédiat |
+| Réparer un équipement | journée | rétablit P6 après délai |
+| Reporter un patient | immédiat | retire un patient de la file, coût d'accès |
+| Fermer le cabinet | fin de journée | déclenche P9 |
+
+**Aucun levier n'est gratuit.** C'est la condition pour que le score mesure un arbitrage et non une
+accumulation d'actions.
+
+---
+
+## 8. Indicateurs et traçabilité vers le score
+
+| Indicateur | Calcul | Pilier |
+|---|---|---|
+| `attenteMoyenne` | moyenne des `tempsAttente` des patients partis | Accès |
+| `tauxAbandon` | patients partis sans consultation / arrivés | Accès |
+| `delaiRdv` | jours avant le prochain créneau disponible | Accès |
+| `tauxErreur` | consultations en erreur / consultations | Qualité |
+| `suiviChroniques` | suivis réalisés / suivis attendus | Qualité |
+| `satisfactionMoyenne` | moyenne des `satisfaction` | Satisfaction |
+| `margeJour` | recettes − charges variables − charges fixes au prorata | Viabilité |
+| `fatigueMoyenne` | moyenne des `fatigue` | Bien-être |
+| `heuresSup` | minutes au-delà de la vacation | Bien-être |
+| `coordination` | `1 − (temps morts + conflits de salle) / temps total` | Titre |
+| `resilience` | inverse du temps de retour à la normale après un pic | Titre |
+| `prudence` | marge + respect du budget d'urgence + conformité | Titre |
+
+Le détail des seuils et des pondérations est dans le [PRD §6](prd.md#6-système-de-score).
+
+---
+
+## 9. Événements du domaine
+
+Un événement est un **fait horodaté qui modifie l'état**, jamais un retrait de points.
+
+```
+Evenement {
+  id, type, debutTick, finTick?, severite
+  modificateurs: { tauxArrivee?, disponibilite?, equipement?, dureeConsultation? }
+  reponsesAttendues: Action[]
+}
+```
+
+| Événement | Modificateurs |
+|---|---|
+| Vague de grippe | `tauxArrivee ×2,5`, `dureeConsultation +5`, seuil de contagion abaissé |
+| Panne ECG | `equipement(ecg).operationnel = false` |
+| Médecin en retard | `professionnel.disponible = false` pendant 90 min |
+| Contrôle surprise | lit le **journal** des 4 h précédentes (attente, pauses, conformité) |
+| Patient mystère | injecte un patient au parcours atypique (`equipementRequis`, circuit multi-étapes) |
+
+Le **contrôle surprise** est le seul événement qui ne se joue pas au moment où il apparaît : il évalue
+rétroactivement la discipline de la journée. Il rend la stratégie « tout sacrifier pour le débit »
+coûteuse — c'est ce qui empêche l'optimum unique.
+
+---
+
+## 10. Règles de déterminisme
+
+| Règle | Raison |
+|---|---|
+| Toute aléa passe par le PRNG seedé du domaine | reproductibilité |
+| Aucun accès à l'horloge système dans `src/domain/` | simulation pilotable par le tick |
+| Les itérations sur des collections sont **ordonnées** | évite les différences d'ordre |
+| Les montants sont en entiers | évite les dérives de flottants |
+| Un pas de simulation = `step(état, deltaTicks)` | testable, rejouable |
+
+**Test de référence** : une simulation de 1 000 ticks avec une graine donnée doit produire un état final
+**strictement identique** à chaque exécution, sur toute machine.
+
+---
+
+## 11. Ce que le modèle ne fait pas (assumé)
+
+- Il ne modélise **aucune pathologie** : le motif est une catégorie de parcours.
+- Il ne simule **aucune décision thérapeutique**.
+- Il n'a **aucune prétention épidémiologique** : la vague de grippe est un pic de charge, pas un modèle.
+- Il ne représente **aucune donnée personnelle réelle**.
+
+Ces limites sont documentées pour être **défendues**, pas excusées : elles recentrent le jeu sur son objet,
+l'organisation, et écartent tout risque de contenu assimilable à un avis médical.
