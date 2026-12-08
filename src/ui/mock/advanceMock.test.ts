@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { advanceMock } from './advanceMock'
-import { createMockWorld } from './world'
+import {
+  createMockWorld,
+  DAY_LENGTH_MINUTES,
+  WAITING_CAPACITY,
+} from './world'
 
 /**
  * Le mock doit être **déterministe** : c'est ce qui garantit que l'interface
@@ -46,12 +50,29 @@ describe('mock — parcours patient', () => {
     expect(world.snapshot.kpis.cash).toBeGreaterThan(0)
   })
 
-  it('ne dépasse jamais la capacité de la salle d’attente par plus de 0 patient fantôme', () => {
-    const world = advanceMock(createMockWorld(20261201), 480)
-    const waiting = world.snapshot.patients.filter((patient) => patient.phase === 'waiting')
+  it('ne dépasse jamais la capacité de la salle d’attente pendant toute la journée', () => {
+    const seeds = [1, 2, 3, 7, 42, 20261201]
 
-    expect(waiting.length).toBeLessThanOrEqual(world.snapshot.patients.length)
-    expect(world.snapshot.kpis.patientsWaiting).toBe(waiting.length)
+    for (const seed of seeds) {
+      let world = createMockWorld(seed)
+
+      for (let minute = 1; minute <= DAY_LENGTH_MINUTES; minute += 1) {
+        world = advanceMock(world, 1)
+
+        const waiting = world.snapshot.patients.filter(
+          (patient) => patient.phase === 'waiting',
+        )
+
+        expect(
+          waiting.length,
+          `Capacité dépassée à la minute ${minute} avec la graine ${seed}`,
+        ).toBeLessThanOrEqual(WAITING_CAPACITY)
+
+        expect(world.snapshot.kpis.patientsWaiting).toBe(waiting.length)
+
+        expect(world.snapshot.queue).toHaveLength(waiting.length)
+      }
+    }
   })
 
   it('termine la journée au bout de 480 minutes', () => {

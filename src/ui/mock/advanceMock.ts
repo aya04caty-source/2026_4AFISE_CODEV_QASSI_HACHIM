@@ -90,7 +90,33 @@ function step(world: MockWorld): MockWorld {
       case 'arriving':
       case 'reception': {
         if (tick >= endsAt) {
-          patients[index] = { ...patient, phase: 'waiting', waitingSince: tick }
+          const waitingCount = patients.filter(
+            (candidate) => candidate.phase === 'waiting',
+          ).length
+
+          if (waitingCount >= WAITING_CAPACITY) {
+            // La salle est pleine : le patient ne peut pas entrer.
+            patients[index] = {
+              ...patient,
+              phase: 'leaving',
+              patience: 0,
+              satisfaction: 0,
+            }
+            phaseEndsAt[patient.id] = tick + 1
+            totals.abandoned += 1
+
+            log.push({
+              tick,
+              level: 'warn',
+              message: "Un patient n'a pas pu entrer : salle d'attente complète.",
+            })
+          } else {
+            patients[index] = {
+              ...patient,
+              phase: 'waiting',
+              waitingSince: tick,
+            }
+          }
         }
         break
       }
