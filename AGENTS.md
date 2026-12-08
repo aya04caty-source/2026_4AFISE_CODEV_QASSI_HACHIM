@@ -85,6 +85,8 @@ Tout test de domaine qui dépend du hasard reçoit une graine fixe explicite.
 
 ## 4. Arborescence et propriété
 
+**Correspondance des comptes GitHub :** QASSI = `@Meryem2720` (interface) · HACHIM = `@aya04caty-source` (moteur).
+
 | Chemin | Propriétaire | Contenu |
 |---|---|---|
 | `src/domain/core/` | **HACHIM** | PRNG seedé, horloge, identifiants |

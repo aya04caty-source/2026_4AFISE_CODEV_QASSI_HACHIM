@@ -1,27 +1,24 @@
 # Propriété du code.
 #
-# Convention de l'équipe :
-#   QASSI  -> Interface  (src/ui, src/app, e2e, Docker)
-#   HACHIM -> Moteur     (src/domain, src/engine, tests unitaires)
-#
-# ATTENTION : si les pseudos GitHub sont inversés, échanger les handles
-# sur les lignes marquées « role: interface » et « role: moteur ».
+# Correspondance des comptes :
+#   QASSI  = @Meryem2720        -> Interface  (src/ui, src/app, e2e, Docker)
+#   HACHIM = @aya04caty-source  -> Moteur     (src/domain, src/engine, tests unitaires)
 
 # --- Défaut : tout changement est relu par les deux ---
-* @aya04caty-source @Meryem2720
+* @Meryem2720 @aya04caty-source
 
-# --- role: moteur (HACHIM) ---
-/src/domain/     @Meryem2720
-/src/engine/     @Meryem2720
-/tests/unit/     @Meryem2720
+# --- role: moteur (HACHIM = Aya) ---
+/src/domain/     @aya04caty-source
+/src/engine/     @aya04caty-source
+/tests/unit/     @aya04caty-source
 
-# --- role: interface (QASSI) ---
-/src/ui/         @aya04caty-source
-/src/app/        @aya04caty-source
-/public/         @aya04caty-source
-/e2e/            @aya04caty-source
-Dockerfile       @aya04caty-source
-docker-compose.yml @aya04caty-source
+# --- role: interface (QASSI = Meryem) ---
+/src/ui/         @Meryem2720
+/src/app/        @Meryem2720
+/public/         @Meryem2720
+/e2e/            @Meryem2720
+Dockerfile       @Meryem2720
+docker-compose.yml @Meryem2720
 
 # --- Fichiers PROTÉGÉS : modification validée par les deux ---
 # Le contrat est le seul point de contact entre le moteur et l'interface.
