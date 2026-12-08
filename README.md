@@ -114,12 +114,123 @@ docker compose up --build
 | **QASSI** | Interface, rendu 2D, expérience de jeu, Docker |
 | **HACHIM** | Modèle de domaine, moteur de simulation, score, tests |
 
-## Calendrier
+## Milestones
 
-| Milestone | Échéance | Livrable |
-|---|---|---|
-| M0 — Cadrage & contrat | 5 déc. 2026 | PRD, modèle de domaine, ADR, contrat gelé |
-| M1 — Moteur de simulation | 10 déc. 2026 | simulation headless déterministe |
-| M2 — Tranche jouable | 14 déc. 2026 | une journée jouable de bout en bout |
-| M3 — Profondeur | 21 déc. 2026 | campagne 5 jours, événements, titres, équilibrage |
-| M4 — Livrables | 28 déc. 2026 | version finale, rapport, vidéo |
+Les milestones décrivent le chemin progressif vers le MVP.
+
+### M0 — Cadrage & contrat
+
+- Définir le périmètre de la maison de santé.
+- Exclure explicitement le diagnostic, la prescription et les données de santé réelles.
+- Produire le PRD, le modèle de domaine et les ADR.
+- Définir puis geler le contrat `Snapshot` / `Action`.
+- Répartir les responsabilités entre QASSI et HACHIM.
+
+**Livrable :** spécification validée et contrat partagé.
+
+### M1 — Socle technique
+
+- Mettre en place Next.js, React et TypeScript strict.
+- Configurer Vitest, ESLint et les scripts de vérification.
+- Mettre en place Docker.
+- Créer le Canvas, le HUD et un mock temporaire.
+- Vérifier le build et la structure des dépendances.
+
+**Livrable :** application démarrable avec une interface mockée.
+
+### M2 — Fondations déterministes
+
+- Implémenter le PRNG seedé.
+- Implémenter l'horloge de simulation.
+- Implémenter les identifiants déterministes.
+- Définir les règles de tick, de durée et d'argent.
+- Tester la reproductibilité.
+
+**Livrable :** utilitaires déterministes testés sans navigateur.
+
+### M3 — Entités et invariants du domaine
+
+- Implémenter Patient, Professionnel, Salle, Équipement et Cabinet.
+- Implémenter les objets-valeurs `Duree`, `Argent`, `Priorite` et `Score`.
+- Vérifier les invariants d'affectation et d'occupation.
+- Ajouter les tests unitaires du modèle.
+
+**Livrable :** état de domaine valide et testé.
+
+### M4 — Parcours d'un patient
+
+- Implémenter `arriving → reception → waiting → consulting`.
+- Implémenter l'examen, la facturation et le départ.
+- Réserver puis libérer les professionnels et les salles.
+- Tester les transitions valides et invalides.
+
+**Livrable :** un parcours patient déterministe sans interface.
+
+### M5 — Files et ressources
+
+- Gérer plusieurs patients.
+- Ordonner la file par priorité puis ancienneté.
+- Faire décroître la patience.
+- Gérer les abandons.
+- Empêcher le double emploi d'un professionnel.
+- Empêcher la sur-occupation d'une salle.
+- Ajouter la disponibilité et la fatigue de l'équipe.
+
+**Livrable :** simulation multi-patients sous contraintes.
+
+### M6 — Actions et indicateurs
+
+- Implémenter les actions de priorisation et d'affectation.
+- Gérer l'ouverture et la fermeture d'une salle.
+- Gérer la réparation d'un équipement.
+- Implémenter la fermeture de la journée.
+- Calculer les KPI et le premier IPC.
+- Exposer l'état via `Snapshot` et les décisions via `Action`.
+
+**Livrable :** moteur contrôlable par actions et observable par snapshot.
+
+### M7 — MVP : une journée jouable
+
+- Démarrer une journée.
+- Faire arriver les patients.
+- Gérer la file et les affectations.
+- Faire avancer le temps.
+- Traiter et faire sortir les patients.
+- Implémenter l'événement « médecin en retard ».
+- Afficher le résultat et l'IPC dans l'interface.
+
+**Critères MVP :** une journée est jouable de bout en bout, les décisions du joueur modifient la
+simulation, la graine est rejouable, les tests unitaires et un parcours de bout en bout passent.
+
+### M8 — Événements et équipements
+
+- Ajouter la vague de grippe.
+- Ajouter la panne ECG.
+- Ajouter le contrôle surprise.
+- Ajouter le patient mystère.
+- Ajouter les réparations et les combinaisons d'événements.
+
+**Livrable :** les cinq événements modifient réellement l'état simulé.
+
+### M9 — Campagne et échecs
+
+- Relier cinq journées.
+- Transmettre trésorerie, fatigue, équipement et réputation.
+- Implémenter les états d'échec.
+- Implémenter les titres de fin de journée.
+- Ajouter la sauvegarde locale.
+
+**Livrable :** campagne complète et rejouable.
+
+### M10 — Équilibrage et livraison
+
+- Exécuter les simulations batch sur plusieurs graines.
+- Comparer les stratégies.
+- Corriger l'équilibrage et documenter les décisions.
+- Vérifier Docker, lint, types, tests et parcours utilisateur.
+- Finaliser le rapport et la vidéo.
+
+**Livrable :** version finale démontrable et documentée.
+
+Une milestone n'est considérée terminée que lorsque ses tests, sa documentation et sa revue croisée
+sont réalisées.
