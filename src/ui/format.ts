@@ -1,0 +1,70 @@
+import type { ScorePillar, Speed, TitleId } from '@/domain/contracts'
+
+export function formatClock(minutesOfDay: number): string {
+  const total = 8 * 60 + minutesOfDay
+  const hours = Math.floor(total / 60) % 24
+  const minutes = total % 60
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+}
+
+export function formatEuros(centimes: number): string {
+  const euros = Math.round(centimes / 100)
+  return `${euros.toLocaleString('fr-FR')} €`
+}
+
+export function formatMinutes(minutes: number): string {
+  return `${Math.round(minutes)} min`
+}
+
+/** 1 tick = 1 minute simulée ; la vitesse multiplie le nombre de ticks par seconde. */
+export function ticksPerSecond(speed: Speed): number {
+  return speed
+}
+
+export const PILLAR_LABELS: Readonly<Record<ScorePillar, string>> = {
+  acces: 'Accès',
+  qualite: 'Qualité',
+  satisfaction: 'Satisfaction',
+  viabilite: 'Viabilité',
+  bien_etre: 'Bien-être',
+}
+
+export const PILLAR_ORDER: readonly ScorePillar[] = [
+  'acces',
+  'qualite',
+  'satisfaction',
+  'viabilite',
+  'bien_etre',
+]
+
+export const TITLE_LABELS: Readonly<Record<TitleId, string>> = {
+  chef_orchestre: "Chef d'orchestre",
+  as_imprevu: "As de l'imprévu",
+  champion_patients: 'Champion des patients',
+  gardien_equipe: "Gardien de l'équipe",
+  gestionnaire_prudent: 'Gestionnaire prudent',
+  journee_noire: 'Journée noire',
+}
+
+export const PHASE_LABELS: Readonly<Record<string, string>> = {
+  arriving: 'arrive',
+  reception: 'à l’accueil',
+  waiting: 'en attente',
+  consulting: 'en consultation',
+  exam: 'en examen',
+  billing: 'à la caisse',
+  leaving: 'part',
+  left: 'parti',
+}
+
+const MOTIVE_LABELS: Readonly<Record<string, string>> = {
+  consultation: 'Consultation',
+  suivi_chronique: 'Suivi chronique',
+  vaccination: 'Vaccination',
+  examen: 'Examen',
+  urgence_legere: 'Urgence légère',
+}
+
+export function motiveLabel(motive: string): string {
+  return MOTIVE_LABELS[motive] ?? motive
+}
