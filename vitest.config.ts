@@ -9,7 +9,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    // Tests du domaine dans `tests/unit/` (propriété HACHIM), tests de
+    // composants ou de mock colocés à côté de leur source dans `src/`.
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     reporters: 'default',
   },
 })
