@@ -176,11 +176,41 @@ Une tâche n'est terminée que si **les cinq** conditions sont réunies :
 
 ---
 
-## 9. Règles de co-développement humain–IA
+## 9. Milestones et portes de validation
+
+Le projet progresse vers le MVP par étapes courtes :
+
+| Milestone | Porte de validation |
+|---|---|
+| M0 — Cadrage & contrat | PRD, modèle, ADR et contrat partagé validés |
+| M1 — Socle technique | application, tests, lint et Docker configurés |
+| M2 — Fondations déterministes | PRNG, horloge et identifiants testés |
+| M3 — Entités et invariants | état du domaine valide et invariants testés |
+| M4 — Parcours d'un patient | parcours complet headless testé |
+| M5 — Files et ressources | plusieurs patients et contraintes testés |
+| M6 — Actions et indicateurs | `Action` et `Snapshot` pilotent un moteur testable |
+| M7 — MVP | une journée jouable de bout en bout |
+| M8 — Événements et équipements | cinq événements modifient l'état simulé |
+| M9 — Campagne et échecs | cinq journées, transmission et échecs testés |
+| M10 — Équilibrage et livraison | vérifications finales, rapport et vidéo réalisés |
+
+M7 est le **MVP**. M0 à M6 sont les étapes nécessaires pour y parvenir.
+
+Une porte de validation exige :
+
+1. le livrable de la milestone ;
+2. les tests ou le parcours de vérification correspondant ;
+3. la documentation impactée ;
+4. la revue croisée par l'autre membre ;
+5. la consignation du résultat avant de commencer la milestone suivante.
+
+---
+
+## 10. Règles de co-développement humain–IA
 
 Ces règles ne sont pas décoratives : **la démarche est le critère d'évaluation principal du projet.**
 
-### 9.1 Prompting
+### 10.1 Prompting
 
 Tout prompt structuré significatif est archivé dans `docs/prompts/` (un fichier par tâche) selon le format :
 
@@ -195,25 +225,25 @@ Tout prompt structuré significatif est archivé dans `docs/prompts/` (un fichie
 Techniques attendues selon la tâche : *structured prompting*, *few-shot* pour un pattern existant,
 *task decomposition* pour un lot trop gros, *reflection* après un échec, *grounded prompting* (citer les fichiers).
 
-### 9.2 Vérification
+### 10.2 Vérification
 
 - **Aucune sortie d'IA n'est acceptée sans vérification.** « Ça a l'air correct » n'est pas une vérification.
 - Vérifier par : test automatisé, exécution, inspection de la source, ou revue humaine explicite.
 - Une PR issue d'une génération massive non relue est **refusée** (cf. « éviter le slop »).
 
-### 9.3 Contexte
+### 10.3 Contexte
 
 - Fournir un contexte **ciblé** (fichiers précis), jamais « voici tout le dépôt ».
 - Ne pas laisser une conversation dériver : nouvelle session au changement de milestone ou de domaine.
 - Maintenir ce fichier à jour : c'est le contexte durable du projet.
 
-### 9.4 Documentation
+### 10.4 Documentation
 
 - **Documentation minimale.** Pas de doc qui duplique le code ou qui périme en une semaine.
 - **Une décision structurante = un ADR** dans `docs/adr/`. Court : Contexte, Décision, Conséquences, Alternatives.
 - Pas de `claude.md` ni de trace d'un autre harnais : le harnais de référence est **OpenCode**.
 
-### 9.5 Sécurité
+### 10.5 Sécurité
 
 - Traiter toute sortie d'IA comme **non fiable** jusqu'à vérification.
 - Ne jamais exécuter une commande destructive proposée par un agent sans en comprendre l'effet.
@@ -221,7 +251,7 @@ Techniques attendues selon la tâche : *structured prompting*, *few-shot* pour u
 
 ---
 
-## 10. Périmètre du domaine — garde-fous
+## 11. Périmètre du domaine — garde-fous
 
 **Dans le périmètre :** organisation du cabinet, files d'attente, planning, priorisation, parcours patient,
 équipements, budget, événements de la journée, score et titres.
@@ -233,7 +263,7 @@ Toute demande qui pousse vers le médical doit être refusée et reformulée en 
 
 ---
 
-## 11. Pièges connus
+## 12. Pièges connus
 
 | Piège | Réflexe |
 |---|---|
