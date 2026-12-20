@@ -188,6 +188,20 @@ difficulté. Le jeu se durcit par le succès, sans réglage artificiel de diffic
 
 Ces valeurs sont **paramétrables** et vivent dans une configuration typée, pas dans le code.
 
+### 5.2 Configuration des systèmes P1 et P5 (M4)
+
+- **Arrivées (P1)** — `src/domain/systems/arrivals.config.ts` : taux horaires
+  `[7, 6, 4, 3, 3, 3, 2, 2]` (pic 8 h–10 h), réputation 0–100 modulée linéairement de ×0,5 à ×1,5
+  (neutre à 50), âge 18–90, pondérations motifs / priorités / équipements. Chaque minute ouverte,
+  un tirage de Bernoulli dans le flux PRNG `arrivals` décide d'une arrivée ; hors ouverture, aucun
+  patient n'est créé et aucun aléa n'est consommé.
+- **Consultation (P5)** — `src/domain/systems/consultation.config.ts` : durées de base du tableau §5.1,
+  facteurs de vitesse (×1 à ×0,5) et de fatigue (×1 à ×1,5), consultation **écourtée** = moitié de la
+  durée (minimum 1 min). Probabilité d'erreur = `base × (1 − 0,75 × compétence) × (1 + 0,5 × fatigue)`,
+  ×3 dès la fatigue ≥ 80, ×2 si écourtée, bornée à 0,9. Elle est figée au démarrage et l'erreur est
+  tirée à la fin dans le flux PRNG `quality`.
+- **Fin de consultation** : le patient passe en `billing` ; la salle et le professionnel sont libérés.
+
 ---
 
 ## 6. Contraintes du domaine
