@@ -1,0 +1,91 @@
+import type { Grade, ScoreConfig } from '@/domain/contracts'
+
+/**
+ * Configuration du score (PRD §6).
+ *
+ * Les seuils sont des données : aucun palier n'est codé en dur dans le calcul.
+ * Les valeurs monétaires sont exprimées en centimes, comme `KpiView.cash` et
+ * `KpiView.dayResult`.
+ */
+export const SCORE_CONFIG = {
+  weights: {
+    acces: 0.2,
+    qualite: 0.25,
+    satisfaction: 0.2,
+    viabilite: 0.2,
+    bien_etre: 0.15,
+  },
+  penalties: {
+    negligence: { threshold: 30, factor: 0.8 },
+    defaillance: { threshold: 15, factor: 0.6 },
+  },
+  thresholds: {
+    attenteMoyenne: [
+      [10, 100],
+      [20, 75],
+      [30, 50],
+      [45, 25],
+      [60, 0],
+    ],
+    tauxAbandon: [
+      [0, 100],
+      [0.05, 80],
+      [0.1, 60],
+      [0.2, 30],
+      [0.3, 0],
+    ],
+    tauxErreur: [
+      [0, 100],
+      [0.02, 90],
+      [0.05, 75],
+      [0.1, 50],
+      [0.15, 25],
+      [0.2, 0],
+    ],
+    satisfaction: [
+      [0, 0],
+      [50, 50],
+      [70, 70],
+      [100, 100],
+    ],
+    margeJour: [
+      [-500000, 0],
+      [0, 50],
+      [1000000, 80],
+      [3000000, 100],
+    ],
+    tresorerie: [
+      [-500000, 0],
+      [0, 50],
+      [1000000, 80],
+      [3000000, 100],
+    ],
+    fatigue: [
+      [0, 100],
+      [30, 90],
+      [50, 70],
+      [80, 30],
+      [100, 0],
+    ],
+    occupation: [
+      [0, 100],
+      [0.7, 80],
+      [1, 50],
+      [1.5, 0],
+    ],
+  },
+} as const satisfies ScoreConfig
+
+/** Paliers de la note finale A–E. */
+export const GRADE_THRESHOLDS: readonly { readonly min: number; readonly grade: Grade }[] = [
+  { min: 85, grade: 'A' },
+  { min: 70, grade: 'B' },
+  { min: 55, grade: 'C' },
+  { min: 40, grade: 'D' },
+  { min: 0, grade: 'E' },
+]
+
+/** Seuil sous lequel la journée reçoit le titre `journee_noire` (PRD §8.2). */
+export const TITLE_CONFIG = {
+  journeeNoireThreshold: 40,
+} as const
