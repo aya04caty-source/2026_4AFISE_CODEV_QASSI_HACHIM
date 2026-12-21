@@ -5,6 +5,7 @@ import {
   createEquipment,
   hasOperationalEquipment,
   restoreEquipment,
+  scheduleEquipmentRepair,
   tickEquipmentRepair,
   type Equipment,
 } from '@/domain/entities/equipment'
@@ -87,6 +88,18 @@ describe('équipement — panne et remise en service', () => {
 
     expect(restored.operational).toBe(true)
     expect(restored.repairEndsAtTick).toBeUndefined()
+  })
+
+  it('planifie une réparation plus rapide sans remettre l’équipement en service', () => {
+    const broken = breakEquipment(ecg(), 240, 30)
+    const scheduled = scheduleEquipmentRepair(broken, 60)
+
+    expect(scheduled.operational).toBe(false)
+    expect(scheduled.repairEndsAtTick).toBe(60)
+    expect(tickEquipmentRepair(scheduled, 59).operational).toBe(false)
+    expect(tickEquipmentRepair(scheduled, 60).operational).toBe(true)
+    expect(() => scheduleEquipmentRepair(ecg(), 60)).toThrow(InvariantError)
+    expect(() => scheduleEquipmentRepair(broken, -1)).toThrow(RangeError)
   })
 })
 

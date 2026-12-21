@@ -478,6 +478,37 @@ button[data-active='true'] {
   color: var(--muted);
 }
 
+.equipment-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 12px;
+}
+
+.equipment-row + .equipment-row {
+  border-top: 1px solid #212a36;
+}
+
+.equipment-row span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.equipment-row small {
+  color: var(--muted);
+}
+
+.equipment-row[data-operational='false'] small {
+  color: var(--danger);
+}
+
+.equipment-row button {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
 .staff-row[data-available='false'] small {
   color: var(--danger);
 }

@@ -7,6 +7,7 @@ import type {
   StaffId,
   StaffRole,
 } from '@/domain/contracts'
+import { EVENTS_CONFIG, type EventsConfig } from '@/domain/events/events.config'
 
 /**
  * Configuration de la journée simulée (M7).
@@ -37,15 +38,6 @@ export interface EquipmentSeedConfig {
   readonly roomId?: string
 }
 
-export interface LateDoctorConfig {
-  /** Journée de campagne concernée (J1 = tutoriel). */
-  readonly day: number
-  readonly staffId: StaffId
-  readonly durationMinutes: Minutes
-  readonly label: string
-  readonly description: string
-}
-
 export interface DayConfig {
   readonly initialCash: Centimes
   readonly reputation: number
@@ -62,7 +54,6 @@ export interface DayConfig {
   readonly allowedRoles: Readonly<Record<PatientMotive, readonly StaffRole[]>>
   readonly roomKindsByRole: Readonly<Partial<Record<StaffRole, readonly RoomKind[]>>>
   readonly revenue: Readonly<Record<PatientMotive, Centimes>>
-  readonly lateDoctor: LateDoctorConfig
   readonly fatigue: {
     readonly idlePerMinute: number
     readonly busyPerMinute: number
@@ -71,11 +62,14 @@ export interface DayConfig {
     readonly reputationLoss: number
   }
   readonly repairCost: Centimes
+  /** Délai d'indisponibilité après une réparation payante (PRD §5). */
+  readonly repairDelayMinutes: Minutes
   readonly backupCost: Centimes
   readonly backup: {
     readonly competence: number
     readonly speed: number
   }
+  readonly events: EventsConfig
 }
 
 export const DAY_CONFIG: DayConfig = {
@@ -162,13 +156,6 @@ export const DAY_CONFIG: DayConfig = {
     examen: 4000,
     urgence_legere: 3500,
   },
-  lateDoctor: {
-    day: 1,
-    staffId: 'dr-1',
-    durationMinutes: 90,
-    label: 'Médecin en retard',
-    description: 'Un médecin est indisponible 90 minutes : redistribuez les patients.',
-  },
   fatigue: {
     idlePerMinute: 0.005,
     busyPerMinute: 0.06,
@@ -177,9 +164,11 @@ export const DAY_CONFIG: DayConfig = {
     reputationLoss: 2,
   },
   repairCost: 5000,
+  repairDelayMinutes: 30,
   backupCost: 15000,
   backup: {
     competence: 60,
     speed: 60,
   },
+  events: EVENTS_CONFIG,
 }

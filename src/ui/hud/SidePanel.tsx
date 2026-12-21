@@ -3,6 +3,7 @@
 import type { Action, PatientView, Snapshot } from '@/domain/contracts'
 import {
   ELIGIBLE_ROLES,
+  EQUIPMENT_LABELS,
   PILLAR_LABELS,
   PILLAR_ORDER,
   PHASE_LABELS,
@@ -21,9 +22,13 @@ interface SidePanelProps {
   onDispatch: (action: Action) => void
   onReplay: () => void
   onNewSeed: () => void
+  onSelectDay: (day: number) => void
 }
 
 const PRIORITIES = [1, 2, 3, 4, 5] as const
+
+/** La campagne PRD couvre 5 journées ; le contrat gelé n'expose que la journée courante. */
+const CAMPAIGN_DAYS: readonly number[] = [1, 2, 3, 4, 5]
 
 function tone(value: number, warn: number, danger: number): string {
   if (value >= danger) return 'bad'
@@ -45,8 +50,10 @@ export function SidePanel({
   onDispatch,
   onReplay,
   onNewSeed,
+  onSelectDay,
 }: SidePanelProps) {
   const { score, kpis, activeEvents } = snapshot
+  const active = snapshot.status === 'running' || snapshot.status === 'paused'
   const patientById = new Map(snapshot.patients.map((patient) => [patient.id, patient]))
   const eligibleStaff =
     selected === null
@@ -60,8 +67,25 @@ export function SidePanel({
           <h2>Briefing</h2>
           <p className="muted">
             Journée {snapshot.day} · graine {snapshot.seed}. Le cabinet ouvre à 08:00 pour 8 heures.
-            Un médecin sera en retard au démarrage : répartissez les patients sur l’équipe présente.
+            Des événements (vague de grippe, panne d’équipement, médecin en retard, contrôle
+            surprise, patient mystère) peuvent perturber la journée : adaptez-vous.
           </p>
+          <div className="action-group">
+            <span className="action-label">Journée de démonstration</span>
+            <div className="actions">
+              {CAMPAIGN_DAYS.map((day) => (
+                <button
+                  key={day}
+                  type="button"
+                  data-testid={`day-${day}`}
+                  data-active={snapshot.day === day}
+                  onClick={() => onSelectDay(day)}
+                >
+                  J{day}
+                </button>
+              ))}
+            </div>
+          </div>
           <button
             type="button"
             className="primary"
@@ -103,6 +127,15 @@ export function SidePanel({
             <button type="button" data-testid="new-seed" onClick={onNewSeed}>
               Nouvelle graine
             </button>
+            {snapshot.day < CAMPAIGN_DAYS.length ? (
+              <button
+                type="button"
+                data-testid="next-day"
+                onClick={() => onSelectDay(snapshot.day + 1)}
+              >
+                Journée suivante
+              </button>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -168,7 +201,7 @@ export function SidePanel({
         </div>
         <div className="kpi">
           <span>Recettes</span>
-          <strong>{formatEuros(kpis.cash)}</strong>
+          <strong data-testid="kpi-cash">{formatEuros(kpis.cash)}</strong>
         </div>
       </section>
 
@@ -176,15 +209,65 @@ export function SidePanel({
         <section className="card">
           <h2>Événements</h2>
           {activeEvents.map((event) => (
-            <div className="event" key={event.id} data-severity={event.severity}>
+            <div
+              className="event"
+              key={event.id}
+              data-testid={`event-${event.kind}`}
+              data-severity={event.severity}
+            >
               <strong>{event.label}</strong>
               {event.description}
               <br />
-              <small>en cours</small>
+              <small>
+                {event.endsAtTick !== undefined
+                  ? `en cours · ${Math.max(0, event.endsAtTick - snapshot.tick)} min restantes`
+                  : 'en cours'}
+              </small>
             </div>
           ))}
         </section>
       ) : null}
+
+      <section className="card">
+        <h2>Équipements</h2>
+        {snapshot.equipment.map((item) => {
+          const remaining =
+            item.repairEndsAtTick !== undefined
+              ? Math.max(0, item.repairEndsAtTick - snapshot.tick)
+              : null
+          return (
+            <div
+              className="equipment-row"
+              key={item.id}
+              data-testid={`equipment-${item.id}`}
+              data-operational={item.operational}
+            >
+              <span>
+                <strong>{EQUIPMENT_LABELS[item.kind]}</strong>
+                <small>
+                  {item.operational
+                    ? 'opérationnel'
+                    : remaining !== null
+                      ? `en panne · retour dans ${remaining} min`
+                      : 'en panne'}
+                </small>
+              </span>
+              {!item.operational ? (
+                <button
+                  type="button"
+                  data-testid={`repair-${item.id}`}
+                  disabled={!active}
+                  onClick={() =>
+                    onDispatch({ type: 'repairEquipment', equipmentId: item.id })
+                  }
+                >
+                  Réparer
+                </button>
+              ) : null}
+            </div>
+          )
+        })}
+      </section>
 
       <section className="card">
         <h2>File d’attente</h2>

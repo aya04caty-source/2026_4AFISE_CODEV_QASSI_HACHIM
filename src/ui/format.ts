@@ -1,4 +1,5 @@
 import type {
+  EquipmentKind,
   PatientMotive,
   ScorePillar,
   Speed,
@@ -73,6 +74,12 @@ const MOTIVE_LABELS: Readonly<Record<string, string>> = {
 
 export function motiveLabel(motive: string): string {
   return MOTIVE_LABELS[motive] ?? motive
+}
+
+export const EQUIPMENT_LABELS: Readonly<Record<EquipmentKind, string>> = {
+  ecg: 'ECG',
+  echo: 'Échographe',
+  analyseur_biologie: 'Analyseur biologique',
 }
 
 export const ROLE_LABELS: Readonly<Record<StaffRole, string>> = {

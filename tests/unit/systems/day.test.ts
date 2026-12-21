@@ -11,6 +11,7 @@ import {
   createDay,
   type DayState,
 } from '@/domain/systems/day'
+import { EVENTS_CONFIG } from '@/domain/events/events.config'
 import { DAY_CONFIG } from '@/domain/systems/day.config'
 import { buildSnapshot } from '@/domain/systems/day-snapshot'
 import { createQueue, enqueue } from '@/domain/systems/queue'
@@ -18,6 +19,8 @@ import { createSimulation } from '@/domain/systems/simulation'
 import { recordKpiArrival } from '@/domain/score/kpis'
 
 const SEED = 20261220
+const LATE_DOCTOR = EVENTS_CONFIG.definitions.retard_medecin
+const LATE_DOCTOR_ID = LATE_DOCTOR.staffId ?? 'dr-1'
 
 function started(seed = SEED, day = 1): DayState {
   return applyDayAction(createDay(seed, { day }), { type: 'startDay' })
@@ -128,24 +131,22 @@ describe('journée simulée — démarrage et événement médecin en retard (M7
     expect(snapshot1.speed).toBe(1)
     expect(late?.kind).toBe('retard_medecin')
     expect(late?.label).toBe('Médecin en retard')
-    expect(late?.endsAtTick).toBe(DAY_CONFIG.lateDoctor.durationMinutes)
+    expect(late?.endsAtTick).toBe(LATE_DOCTOR.durationMinutes)
     expect(
-      snapshot1.staff.find((member) => member.id === DAY_CONFIG.lateDoctor.staffId)
-        ?.available,
+      snapshot1.staff.find((member) => member.id === LATE_DOCTOR_ID)?.available,
     ).toBe(false)
 
     const day2 = started(SEED, 2)
     expect(buildSnapshot(day2).activeEvents).toEqual([])
     expect(
-      buildSnapshot(day2).staff.find(
-        (member) => member.id === DAY_CONFIG.lateDoctor.staffId,
-      )?.available,
+      buildSnapshot(day2).staff.find((member) => member.id === LATE_DOCTOR_ID)
+        ?.available,
     ).toBe(true)
   })
 
   it('rend le médecin disponible à la fin des 90 minutes', () => {
-    const lateId = DAY_CONFIG.lateDoctor.staffId
-    let state = advanceDay(started(SEED), DAY_CONFIG.lateDoctor.durationMinutes - 1)
+    const lateId = LATE_DOCTOR_ID
+    let state = advanceDay(started(SEED), LATE_DOCTOR.durationMinutes - 1)
 
     expect(state.tick).toBe(89)
     expect(state.activeEvents).toHaveLength(1)
@@ -205,7 +206,7 @@ describe('journée simulée — arrivées, file et affectations (M7)', () => {
       applyDayAction(state, {
         type: 'assignPatient',
         patientId: forDoctor.patient.id,
-        staffId: DAY_CONFIG.lateDoctor.staffId,
+        staffId: LATE_DOCTOR_ID,
       }),
     ).toThrow(InvariantError)
 
@@ -446,25 +447,32 @@ describe('journée simulée — examen, fermeture et équilibre (M7)', () => {
     expect(applyDayAction(ended, { type: 'endDay' })).toBe(ended)
   })
 
-  it('répare un équipement et appelle un renfort avec leur coût immédiat', () => {
+  it('planifie une réparation payante puis appelle un renfort avec leur coût immédiat', () => {
     const base = started(SEED)
     const broken = {
       ...base,
       equipment: base.equipment.map((item) =>
-        item.kind === 'ecg' ? breakEquipment(item, 30, base.tick) : item,
+        item.kind === 'ecg' ? breakEquipment(item, 120, base.tick) : item,
       ),
     }
-    const repaired = applyDayAction(broken, {
+    const repairing = applyDayAction(broken, {
       type: 'repairEquipment',
       equipmentId: 'ecg-1',
     })
+    const item = repairing.equipment.find((equipmentItem) => equipmentItem.id === 'ecg-1')
 
-    expect(repaired.equipment.find((item) => item.id === 'ecg-1')?.operational).toBe(true)
-    expect(repaired.kpiTotals.cash).toBe(base.kpiTotals.cash - DAY_CONFIG.repairCost)
-    expect(repaired.kpiTotals.dayResult).toBe(-DAY_CONFIG.repairCost)
+    expect(item?.operational).toBe(false)
+    expect(item?.repairEndsAtTick).toBe(DAY_CONFIG.repairDelayMinutes)
+    expect(repairing.kpiTotals.cash).toBe(base.kpiTotals.cash - DAY_CONFIG.repairCost)
+    expect(repairing.kpiTotals.dayResult).toBe(-DAY_CONFIG.repairCost)
     expect(() =>
-      applyDayAction(repaired, { type: 'repairEquipment', equipmentId: 'ecg-1' }),
+      applyDayAction(repairing, { type: 'repairEquipment', equipmentId: 'ecg-1' }),
     ).toThrow(InvariantError)
+
+    const repaired = advanceDay(repairing, DAY_CONFIG.repairDelayMinutes)
+    expect(
+      repaired.equipment.find((equipmentItem) => equipmentItem.id === 'ecg-1')?.operational,
+    ).toBe(true)
 
     const backup = applyDayAction(base, {
       type: 'callBackup',

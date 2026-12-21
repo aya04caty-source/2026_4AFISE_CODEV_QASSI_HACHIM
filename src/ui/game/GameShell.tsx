@@ -94,6 +94,14 @@ export function GameShell() {
     gameEngine.reset({ seed: snapshot.seed + 1, day: snapshot.day })
   }, [snapshot.day, snapshot.seed])
 
+  const selectDay = useCallback(
+    (day: number) => {
+      setSelectedId(null)
+      gameEngine.reset({ seed: snapshot.seed, day })
+    },
+    [snapshot.seed],
+  )
+
   return (
     <div className="shell" data-testid="game-shell" data-status={snapshot.status}>
       <header className="topbar">
@@ -161,6 +169,7 @@ export function GameShell() {
           onDispatch={dispatch}
           onReplay={replay}
           onNewSeed={newSeed}
+          onSelectDay={selectDay}
         />
       </main>
 
