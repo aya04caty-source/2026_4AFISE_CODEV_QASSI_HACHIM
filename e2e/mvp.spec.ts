@@ -51,3 +51,37 @@ test('une journée est jouable de bout en bout et affiche le bilan', async ({ pa
   await page.getByTestId('start-day').click()
   await expect(page.getByText('Médecin en retard')).toBeVisible()
 })
+
+test('la panne ECG du jour 3 se déclenche et la réparation est payante', async ({ page }) => {
+  await page.goto('/')
+
+  // Choisit la journée 3 depuis le briefing : panne ECG + contrôle surprise.
+  await page.getByTestId('day-3').click()
+  await expect(page.getByTestId('briefing')).toContainText('Journée 3')
+  await expect(page.getByTestId('equipment-ecg-1')).toHaveAttribute(
+    'data-operational',
+    'true',
+  )
+
+  await page.getByTestId('start-day').click()
+  await page.getByTestId('speed-4').click()
+
+  const event = page.getByTestId('event-panne_equipement')
+  await expect(event).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('equipment-ecg-1')).toHaveAttribute(
+    'data-operational',
+    'false',
+  )
+
+  await page.getByTestId('pause').click()
+  await expect(page.getByTestId('game-shell')).toHaveAttribute('data-status', 'paused')
+
+  const cash = page.getByTestId('kpi-cash')
+  const cashBefore = (await cash.textContent()) ?? ''
+  await page.getByTestId('repair-ecg-1').click()
+  await expect(cash).not.toHaveText(cashBefore)
+
+  // Une réparation est déjà planifiée au plus tôt : le domaine refuse un double paiement.
+  await page.getByTestId('repair-ecg-1').click()
+  await expect(page.getByTestId('action-error')).toBeVisible()
+})

@@ -446,25 +446,32 @@ describe('journée simulée — examen, fermeture et équilibre (M7)', () => {
     expect(applyDayAction(ended, { type: 'endDay' })).toBe(ended)
   })
 
-  it('répare un équipement et appelle un renfort avec leur coût immédiat', () => {
+  it('planifie une réparation payante puis appelle un renfort avec leur coût immédiat', () => {
     const base = started(SEED)
     const broken = {
       ...base,
       equipment: base.equipment.map((item) =>
-        item.kind === 'ecg' ? breakEquipment(item, 30, base.tick) : item,
+        item.kind === 'ecg' ? breakEquipment(item, 120, base.tick) : item,
       ),
     }
-    const repaired = applyDayAction(broken, {
+    const repairing = applyDayAction(broken, {
       type: 'repairEquipment',
       equipmentId: 'ecg-1',
     })
+    const item = repairing.equipment.find((equipmentItem) => equipmentItem.id === 'ecg-1')
 
-    expect(repaired.equipment.find((item) => item.id === 'ecg-1')?.operational).toBe(true)
-    expect(repaired.kpiTotals.cash).toBe(base.kpiTotals.cash - DAY_CONFIG.repairCost)
-    expect(repaired.kpiTotals.dayResult).toBe(-DAY_CONFIG.repairCost)
+    expect(item?.operational).toBe(false)
+    expect(item?.repairEndsAtTick).toBe(DAY_CONFIG.repairDelayMinutes)
+    expect(repairing.kpiTotals.cash).toBe(base.kpiTotals.cash - DAY_CONFIG.repairCost)
+    expect(repairing.kpiTotals.dayResult).toBe(-DAY_CONFIG.repairCost)
     expect(() =>
-      applyDayAction(repaired, { type: 'repairEquipment', equipmentId: 'ecg-1' }),
+      applyDayAction(repairing, { type: 'repairEquipment', equipmentId: 'ecg-1' }),
     ).toThrow(InvariantError)
+
+    const repaired = advanceDay(repairing, DAY_CONFIG.repairDelayMinutes)
+    expect(
+      repaired.equipment.find((equipmentItem) => equipmentItem.id === 'ecg-1')?.operational,
+    ).toBe(true)
 
     const backup = applyDayAction(base, {
       type: 'callBackup',

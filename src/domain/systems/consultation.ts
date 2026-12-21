@@ -62,6 +62,8 @@ export function fatigueDurationFactor(
 
 export interface ConsultationOptions {
   readonly shortened?: boolean
+  /** Allongement d'événement (ex. vague de grippe : +5 min), en minutes entières. */
+  readonly extraDurationMinutes?: number
   readonly config?: ConsultationConfig
 }
 
@@ -79,6 +81,11 @@ export function consultationDuration(
     throw new InvariantError(`Durée de base invalide pour le motif ${motive} : ${base}`)
   }
 
+  const extra = options.extraDurationMinutes ?? 0
+  if (!Number.isInteger(extra) || extra < 0) {
+    throw new RangeError(`Allongement de consultation invalide : ${extra}`)
+  }
+
   const shortenedFactor = options.shortened === true ? config.shortenedDurationFactor : 1
   const raw =
     base *
@@ -86,7 +93,7 @@ export function consultationDuration(
     fatigueDurationFactor(staff.fatigue, config) *
     shortenedFactor
 
-  return Math.max(config.minimumDurationMinutes, Math.round(raw))
+  return Math.max(config.minimumDurationMinutes, Math.round(raw) + extra)
 }
 
 /**
@@ -134,6 +141,7 @@ export interface StartConsultationInput {
   readonly room: Room
   readonly tick: Tick
   readonly shortened?: boolean
+  readonly extraDurationMinutes?: number
   readonly config?: ConsultationConfig
 }
 
@@ -156,7 +164,11 @@ export function startConsultation(input: StartConsultationInput): StartedConsult
     throw new RangeError(`Tick de démarrage invalide : ${tick}`)
   }
 
-  const durationMinutes = consultationDuration(staff, patient.motive, { shortened, config })
+  const durationMinutes = consultationDuration(staff, patient.motive, {
+    shortened,
+    extraDurationMinutes: input.extraDurationMinutes,
+    config,
+  })
   const errorProbability = consultationErrorProbability(staff, { shortened, config })
 
   const consulting = transitionPatient(patient, 'consulting', {

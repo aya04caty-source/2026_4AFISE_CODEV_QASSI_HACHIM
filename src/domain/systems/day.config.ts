@@ -7,6 +7,7 @@ import type {
   StaffId,
   StaffRole,
 } from '@/domain/contracts'
+import { EVENTS_CONFIG, type EventsConfig } from '@/domain/events/events.config'
 
 /**
  * Configuration de la journée simulée (M7).
@@ -71,11 +72,14 @@ export interface DayConfig {
     readonly reputationLoss: number
   }
   readonly repairCost: Centimes
+  /** Délai d'indisponibilité après une réparation payante (PRD §5). */
+  readonly repairDelayMinutes: Minutes
   readonly backupCost: Centimes
   readonly backup: {
     readonly competence: number
     readonly speed: number
   }
+  readonly events: EventsConfig
 }
 
 export const DAY_CONFIG: DayConfig = {
@@ -164,10 +168,10 @@ export const DAY_CONFIG: DayConfig = {
   },
   lateDoctor: {
     day: 1,
-    staffId: 'dr-1',
-    durationMinutes: 90,
-    label: 'Médecin en retard',
-    description: 'Un médecin est indisponible 90 minutes : redistribuez les patients.',
+    staffId: EVENTS_CONFIG.definitions.retard_medecin.staffId ?? 'dr-1',
+    durationMinutes: EVENTS_CONFIG.definitions.retard_medecin.durationMinutes,
+    label: EVENTS_CONFIG.definitions.retard_medecin.label,
+    description: EVENTS_CONFIG.definitions.retard_medecin.description,
   },
   fatigue: {
     idlePerMinute: 0.005,
@@ -177,9 +181,11 @@ export const DAY_CONFIG: DayConfig = {
     reputationLoss: 2,
   },
   repairCost: 5000,
+  repairDelayMinutes: 30,
   backupCost: 15000,
   backup: {
     competence: 60,
     speed: 60,
   },
+  events: EVENTS_CONFIG,
 }

@@ -1,6 +1,7 @@
 import type {
   Action,
   DayStatus,
+  EquipmentId,
   EventId,
   EventKind,
   LogEntry,
@@ -19,13 +20,16 @@ import { InvariantError } from '@/domain/core/errors'
 import { createIds, restoreIds, type IdGenerator, type IdState } from '@/domain/core/ids'
 import { createRandom, restoreRandom, type Random, type RandomState } from '@/domain/core/random'
 import {
+  breakEquipment,
   createEquipment,
   hasOperationalEquipment,
-  restoreEquipment,
+  scheduleEquipmentRepair,
+  tickEquipmentRepair,
   type Equipment,
 } from '@/domain/entities/equipment'
 import {
   assertPatientInvariants,
+  createPatient,
   transitionPatient,
   waitPatient,
   type Patient,
@@ -56,6 +60,12 @@ import {
   setKpiFinances,
   type KpiTotals,
 } from '@/domain/score/kpis'
+import {
+  evaluateControleSurprise,
+  eventDefinition,
+  scheduleDayEvents,
+  type ScheduledEvent,
+} from '@/domain/events/events'
 import { generateArrival } from '@/domain/systems/arrivals'
 import {
   finishConsultation,
@@ -105,11 +115,14 @@ export interface ActiveDayEvent {
   readonly severity: 'info' | 'warning' | 'critical'
   /** Professionnel neutralisé par l'événement, le cas échéant (interne). */
   readonly staffId?: StaffId
+  /** Équipement ciblé par une panne, le cas échéant (interne). */
+  readonly equipmentId?: EquipmentId
 }
 
 export interface DayRandomState {
   readonly arrivals: RandomState
   readonly quality: RandomState
+  readonly events: RandomState
 }
 
 export interface DayState {
@@ -128,18 +141,22 @@ export interface DayState {
   /** Échéance de phase pour reception, exam, billing et leaving. */
   readonly phaseEndsAt: Readonly<Record<PatientId, Tick>>
   readonly activeEvents: readonly ActiveDayEvent[]
+  /** Événements de la journée pas encore déclenchés, triés par heure. */
+  readonly pendingEvents: readonly ScheduledEvent[]
+  /** Attente maximale observée depuis l'ouverture (source du contrôle surprise). */
+  readonly peakWaitMinutes: Minutes
   readonly kpiTotals: KpiTotals
   readonly reputation: number
   readonly log: readonly LogEntry[]
   readonly ids: IdState
   readonly random: DayRandomState
-  readonly latenessApplied: boolean
 }
 
 interface Runtime {
   readonly ids: IdGenerator
   readonly arrivals: Random
   readonly quality: Random
+  readonly events: Random
 }
 
 export interface CreateDayOptions {
@@ -151,6 +168,10 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10
 }
 
+function round4(value: number): number {
+  return Math.round(value * 10000) / 10000
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
@@ -160,6 +181,7 @@ function runtimeOf(state: DayState): Runtime {
     ids: restoreIds(state.ids),
     arrivals: restoreRandom(state.random.arrivals),
     quality: restoreRandom(state.random.quality),
+    events: restoreRandom(state.random.events),
   }
 }
 
@@ -169,6 +191,7 @@ function runtimeSnapshot(runtime: Runtime): Pick<DayState, 'ids' | 'random'> {
     random: {
       arrivals: runtime.arrivals.save(),
       quality: runtime.quality.save(),
+      events: runtime.events.save(),
     },
   }
 }
@@ -203,6 +226,8 @@ export function createDay(seed: Seed, options: CreateDayOptions = {}): DayState 
   const ids = createIds()
   const arrivals = createRandom(seed).fork('arrivals')
   const quality = createRandom(seed).fork('quality')
+  const events = createRandom(seed).fork('events')
+  const pendingEvents = scheduleDayEvents(day, events, config.events)
 
   const staff = config.staff.map((member) =>
     createStaff({
@@ -240,6 +265,8 @@ export function createDay(seed: Seed, options: CreateDayOptions = {}): DayState 
     consultations: [],
     phaseEndsAt: {},
     activeEvents: [],
+    pendingEvents,
+    peakWaitMinutes: 0,
     kpiTotals,
     reputation: config.reputation,
     log: [
@@ -253,8 +280,8 @@ export function createDay(seed: Seed, options: CreateDayOptions = {}): DayState 
     random: {
       arrivals: arrivals.save(),
       quality: quality.save(),
+      events: events.save(),
     },
-    latenessApplied: false,
   }
 }
 
@@ -263,53 +290,235 @@ function startDay(state: DayState, config: DayConfig): DayState {
     throw new InvariantError('La journée a déjà démarré ou est terminée.')
   }
 
-  let next: DayState = {
+  const started: DayState = {
     ...state,
     status: 'running',
     speed: 1,
-    latenessApplied: true,
     log: [
       ...state.log,
       { tick: state.tick, level: 'info', message: `Journée ${state.day} démarrée.` },
     ],
   }
 
-  if (config.lateDoctor.day === state.day) {
-    const late = config.lateDoctor
-    const member = next.staff.find((item) => item.id === late.staffId)
-    if (member === undefined) {
-      throw new InvariantError(`Professionnel introuvable pour l'événement : ${late.staffId}`)
-    }
+  return triggerDueEvents(started, config)
+}
 
+/** Déclenche les événements planifiés dont l'heure est arrivée (tick courant inclus). */
+function triggerDueEvents(state: DayState, config: DayConfig): DayState {
+  const due = state.pendingEvents.filter((scheduled) => scheduled.startTick <= state.tick)
+  if (due.length === 0) return state
+
+  let next = state
+  for (const scheduled of due) {
     const runtime = runtimeOf(next)
-    const event: ActiveDayEvent = {
-      id: runtime.ids.next('event'),
-      kind: 'retard_medecin',
-      label: late.label,
-      description: late.description,
-      startedAtTick: next.tick,
-      endsAtTick: next.tick + late.durationMinutes,
-      severity: 'warning',
-      staffId: member.id,
+    next = activateEvent(next, scheduled, runtime, config)
+  }
+  return next
+}
+
+function activateEvent(
+  state: DayState,
+  scheduled: ScheduledEvent,
+  runtime: Runtime,
+  config: DayConfig,
+): DayState {
+  const definition = eventDefinition(scheduled.kind, config.events)
+  const tick = state.tick
+  let next: DayState = {
+    ...state,
+    pendingEvents: state.pendingEvents.filter(
+      (item) => !(item.kind === scheduled.kind && item.startTick === scheduled.startTick),
+    ),
+  }
+
+  let event: ActiveDayEvent = {
+    id: runtime.ids.next('event'),
+    kind: definition.kind,
+    label: definition.label,
+    description: definition.description,
+    startedAtTick: tick,
+    endsAtTick: tick + definition.durationMinutes,
+    severity: definition.severity,
+  }
+  let logLevel: LogEntry['level'] = 'info'
+  let logMessage = `${definition.label} : ${definition.description}`
+
+  switch (scheduled.kind) {
+    case 'vague_grippe': {
+      logLevel = 'warn'
+      logMessage = `${definition.label} : afflux de patients pendant ${definition.durationMinutes} min.`
+      break
     }
 
-    const staff = next.staff.map((item) =>
-      item.id === member.id ? setStaffAvailability(item, false) : item,
-    )
+    case 'panne_equipement': {
+      const equipmentId = definition.equipmentId ?? config.events.panneEcg.equipmentId
+      const item = next.equipment.find((equipmentItem) => equipmentItem.id === equipmentId)
+      if (item === undefined) {
+        throw new InvariantError(`Équipement introuvable pour l'événement : ${equipmentId}`)
+      }
+      const repairMinutes = config.events.panneEcg.repairMinutes
+      const broken = item.operational
+        ? breakEquipment(item, repairMinutes, tick)
+        : item
+      next = {
+        ...next,
+        equipment: next.equipment.map((equipmentItem) =>
+          equipmentItem.id === broken.id ? broken : equipmentItem,
+        ),
+      }
+      const endsAtTick = broken.repairEndsAtTick ?? tick + definition.durationMinutes
+      event = { ...event, endsAtTick, equipmentId: broken.id }
+      logLevel = 'critical'
+      logMessage = `${definition.label} : ${broken.id} indisponible jusqu'au tick ${endsAtTick}.`
+      break
+    }
 
-    next = {
-      ...next,
-      staff,
-      activeEvents: [...next.activeEvents, event],
-      log: [
-        ...next.log,
-        { tick: next.tick, level: 'warn', message: event.description },
-      ],
-      ...runtimeSnapshot(runtime),
+    case 'retard_medecin': {
+      const staffId = definition.staffId
+      if (staffId === undefined) {
+        throw new InvariantError("L'événement médecin en retard exige un professionnel.")
+      }
+      const member = next.staff.find((item) => item.id === staffId)
+      if (member === undefined) {
+        throw new InvariantError(`Professionnel introuvable pour l'événement : ${staffId}`)
+      }
+      const staff = next.staff.map((item) =>
+        item.id === member.id && item.available ? setStaffAvailability(item, false) : item,
+      )
+      next = { ...next, staff }
+      event = { ...event, staffId: member.id }
+      logLevel = 'warn'
+      logMessage = definition.description
+      break
+    }
+
+    case 'controle_ars': {
+      const waitingRoom = next.rooms.find((room) => room.kind === 'salle_attente')
+      const capacity = waitingRoom?.capacity ?? 0
+      const occupancy =
+        waitingRoom !== undefined && capacity > 0
+          ? waitingRoom.occupantIds.length / capacity
+          : 0
+      const result = evaluateControleSurprise(
+        {
+          tick,
+          peakWaitMinutes: next.peakWaitMinutes,
+          waitingRoomOccupancy: occupancy,
+          arrivals: next.kpiTotals.counters.arrived,
+          abandoned: next.kpiTotals.counters.abandoned,
+          log: state.log.filter((entry) => entry.tick < tick),
+        },
+        config.events,
+      )
+      const reputation = clamp(next.reputation + result.reputationDelta, 0, 100)
+      const deltaLabel = `${result.reputationDelta > 0 ? '+' : ''}${result.reputationDelta}`
+      next = { ...next, reputation }
+      event = {
+        ...event,
+        description: `${definition.description} Conformité : ${Math.round(result.compliance)}/100 — réputation ${deltaLabel}.`,
+      }
+      logLevel = result.passed ? 'info' : 'critical'
+      logMessage = `Contrôle surprise : conformité ${Math.round(result.compliance)}/100, réputation ${deltaLabel}.`
+      break
+    }
+
+    case 'patient_mystere': {
+      const profile = config.events.patientMystere
+      const created = createPatient({
+        id: runtime.ids.next('patient'),
+        age: profile.age,
+        motive: profile.motive,
+        priority: profile.priority,
+        chronic: profile.chronic,
+        requiresEquipment: profile.requiresEquipment,
+      })
+      const atReception = transitionPatient(created, 'reception')
+      next = {
+        ...next,
+        patients: [...next.patients, atReception],
+        phaseEndsAt: {
+          ...next.phaseEndsAt,
+          [atReception.id]: tick + config.receptionMinutes,
+        },
+        kpiTotals: recordKpiArrival(next.kpiTotals),
+      }
+      logLevel = 'info'
+      logMessage = `${definition.label} : un parcours inhabituel se présente à l'accueil.`
+      break
     }
   }
 
-  return next
+  return {
+    ...next,
+    activeEvents: [...next.activeEvents, event],
+    log: [...next.log, { tick, level: logLevel, message: logMessage }],
+    ...runtimeSnapshot(runtime),
+  }
+}
+
+/**
+ * Prépare un pas : remet en service les équipements réparés, clôt les
+ * événements échus et déclenche ceux dont l'heure est venue.
+ */
+function prepareEventsForStep(
+  state: DayState,
+  tick: Tick,
+  minutesOfDay: Minutes,
+  config: DayConfig,
+): DayState {
+  let next: DayState = { ...state, tick, minutesOfDay }
+
+  const repairedIds: EquipmentId[] = []
+  const equipment = next.equipment.map((item) => {
+    const updated = tickEquipmentRepair(item, tick)
+    if (!item.operational && updated.operational) repairedIds.push(item.id)
+    return updated
+  })
+  if (repairedIds.length > 0) {
+    next = {
+      ...next,
+      equipment,
+      log: [
+        ...next.log,
+        ...repairedIds.map((id) => ({
+          tick,
+          level: 'info' as const,
+          message: `Équipement ${id} remis en service.`,
+        })),
+      ],
+    }
+  }
+
+  const remaining: ActiveDayEvent[] = []
+  const expirations: LogEntry[] = []
+  let staff = next.staff
+  for (const event of next.activeEvents) {
+    const due = event.endsAtTick !== undefined && tick >= event.endsAtTick
+    const repaired =
+      event.kind === 'panne_equipement' &&
+      event.equipmentId !== undefined &&
+      next.equipment.find((item) => item.id === event.equipmentId)?.operational === true
+    if (!due && !repaired) {
+      remaining.push(event)
+      continue
+    }
+    if (event.kind === 'retard_medecin' && event.staffId !== undefined) {
+      staff = staff.map((member) =>
+        member.id === event.staffId && !member.available
+          ? setStaffAvailability(member, true)
+          : member,
+      )
+    }
+    expirations.push({ tick, level: 'info', message: `${event.label} terminé.` })
+  }
+
+  next = {
+    ...next,
+    staff,
+    activeEvents: remaining,
+    log: [...next.log, ...expirations],
+  }
+  return triggerDueEvents(next, config)
 }
 
 function findPatient(patients: readonly Patient[], patientId: PatientId): Patient {
@@ -343,23 +552,27 @@ function findRoomFor(
 }
 
 function stepDay(state: DayState, config: DayConfig): DayState {
-  const runtime = runtimeOf(state)
   const clock = advanceClock(
     { tick: state.tick, minutesOfDay: state.minutesOfDay },
     1,
   )
   const tick = clock.tick
+  // 1. Événements : fins, réparations dues, déclenchements et disponibilités.
+  const prepared = prepareEventsForStep(state, tick, clock.minutesOfDay, config)
+  const runtime = runtimeOf(prepared)
 
-  let patients: readonly Patient[] = state.patients
-  let queue = state.queue
-  let staff: readonly Staff[] = state.staff
-  let rooms: readonly Room[] = state.rooms
-  const equipment = state.equipment
-  let consultations: readonly Consultation[] = state.consultations
-  const phaseEndsAt: Record<PatientId, Tick> = { ...state.phaseEndsAt }
-  let activeEvents: readonly ActiveDayEvent[] = state.activeEvents
-  let kpiTotals = state.kpiTotals
-  let log: readonly LogEntry[] = state.log
+  let patients: readonly Patient[] = prepared.patients
+  let queue = prepared.queue
+  let staff: readonly Staff[] = prepared.staff
+  let rooms: readonly Room[] = prepared.rooms
+  const equipment: readonly Equipment[] = prepared.equipment
+  let consultations: readonly Consultation[] = prepared.consultations
+  const phaseEndsAt: Record<PatientId, Tick> = { ...prepared.phaseEndsAt }
+  const activeEvents: readonly ActiveDayEvent[] = prepared.activeEvents
+  let kpiTotals = prepared.kpiTotals
+  let reputation = prepared.reputation
+  let peakWaitMinutes = prepared.peakWaitMinutes
+  let log: readonly LogEntry[] = prepared.log
 
   const logEvent = (level: LogEntry['level'], message: string): void => {
     log = [...log, { tick, level, message }]
@@ -371,25 +584,17 @@ function stepDay(state: DayState, config: DayConfig): DayState {
     rooms = rooms.map((item) => (item.id === updated.id ? updated : item))
   }
 
-  // 1. Fin des événements actifs (ex. retour du médecin en retard).
-  for (const event of state.activeEvents) {
-    if (event.endsAtTick !== undefined && tick >= event.endsAtTick) {
-      activeEvents = activeEvents.filter((item) => item.id !== event.id)
-      if (event.kind === 'retard_medecin' && event.staffId !== undefined) {
-        staff = staff.map((member) =>
-          member.id === event.staffId ? setStaffAvailability(member, true) : member,
-        )
-      }
-      logEvent('info', `${event.label} terminé.`)
-    }
-  }
+  const vagueGrippe = activeEvents.some((event) => event.kind === 'vague_grippe')
 
-  // 2. Arrivées (P1).
+  // 2. Arrivées (P1), modulées par la vague de grippe.
   const arriving = generateArrival({
     minutesOfDay: clock.minutesOfDay,
-    reputation: state.reputation,
+    reputation,
     random: runtime.arrivals,
     ids: runtime.ids,
+    rateMultiplier: vagueGrippe
+      ? config.events.vagueGrippe.arrivalRateMultiplier
+      : 1,
   })
   if (arriving !== undefined) {
     kpiTotals = recordKpiArrival(kpiTotals)
@@ -439,12 +644,15 @@ function stepDay(state: DayState, config: DayConfig): DayState {
       logEvent('warn', "Un patient a quitté la salle d'attente (patience épuisée).")
     }
 
+    const satisfactionPenaltyPerMinute =
+      config.waitSatisfactionPenaltyPerMinute *
+      (vagueGrippe ? config.events.vagueGrippe.satisfactionPenaltyMultiplier : 1)
     queue = {
       ...queue,
       entries: queue.entries.map((entry) => {
         const satisfaction = round1(
           clamp(
-            100 - entry.patient.waitedMinutes * config.waitSatisfactionPenaltyPerMinute,
+            100 - entry.patient.waitedMinutes * satisfactionPenaltyPerMinute,
             0,
             100,
           ),
@@ -456,6 +664,29 @@ function stepDay(state: DayState, config: DayConfig): DayState {
         setPatient(updatedPatient)
         return { ...entry, patient: updatedPatient }
       }),
+    }
+  }
+
+  for (const patient of patients) {
+    if (patient.waitedMinutes > peakWaitMinutes) {
+      peakWaitMinutes = patient.waitedMinutes
+    }
+  }
+
+  // Contagion de la vague de grippe : une salle d'attente saturée dégrade la réputation.
+  if (vagueGrippe) {
+    const waitingRoom = rooms.find((room) => room.kind === 'salle_attente')
+    if (waitingRoom !== undefined && waitingRoom.capacity > 0) {
+      const occupancy = waitingRoom.occupantIds.length / waitingRoom.capacity
+      if (occupancy > config.events.vagueGrippe.contagionSaturationThreshold) {
+        reputation = Math.max(
+          0,
+          round4(
+            reputation -
+              config.events.vagueGrippe.contagionReputationLossPerMinute,
+          ),
+        )
+      }
     }
   }
 
@@ -556,7 +787,7 @@ function stepDay(state: DayState, config: DayConfig): DayState {
   })
 
   const next: DayState = {
-    ...state,
+    ...prepared,
     tick,
     minutesOfDay: clock.minutesOfDay,
     patients,
@@ -568,6 +799,8 @@ function stepDay(state: DayState, config: DayConfig): DayState {
     phaseEndsAt,
     activeEvents,
     kpiTotals,
+    reputation,
+    peakWaitMinutes,
     log,
     ...runtimeSnapshot(runtime),
   }
@@ -741,6 +974,7 @@ export function closeDay(state: DayState, config: DayConfig = DAY_CONFIG): DaySt
     consultations: [],
     phaseEndsAt: {},
     activeEvents: [],
+    pendingEvents: [],
     kpiTotals,
     log,
     ...runtimeSnapshot(runtime),
@@ -828,11 +1062,17 @@ export function applyDayAction(
         throw new InvariantError(`Aucune salle disponible pour ${member.name}.`)
       }
 
+      const vagueGrippe = state.activeEvents.some(
+        (event) => event.kind === 'vague_grippe',
+      )
       const started = startConsultation({
         patient,
         staff: member,
         room,
         tick: state.tick,
+        extraDurationMinutes: vagueGrippe
+          ? config.events.vagueGrippe.consultationExtraMinutes
+          : undefined,
       })
 
       let queue = removeFromQueue(state.queue, patient.id)
@@ -993,11 +1233,28 @@ export function applyDayAction(
       if (item.operational) {
         throw new InvariantError(`L'équipement ${item.id} est déjà opérationnel.`)
       }
-      const restored = restoreEquipment(item)
+      // Une réparation payante prend `repairDelayMinutes` ; elle peut accélérer
+      // une remise en service automatique plus lointaine, mais pas être payée
+      // deux fois pour un délai déjà plus court.
+      const repairEndsAtTick = state.tick + config.repairDelayMinutes
+      if (
+        item.repairEndsAtTick !== undefined &&
+        item.repairEndsAtTick <= repairEndsAtTick
+      ) {
+        throw new InvariantError(
+          `Une réparation est déjà planifiée pour ${item.id} au tick ${item.repairEndsAtTick}.`,
+        )
+      }
+      const scheduled = scheduleEquipmentRepair(item, repairEndsAtTick)
       return {
         ...state,
         equipment: state.equipment.map((equipmentItem) =>
-          equipmentItem.id === restored.id ? restored : equipmentItem,
+          equipmentItem.id === scheduled.id ? scheduled : equipmentItem,
+        ),
+        activeEvents: state.activeEvents.map((event) =>
+          event.kind === 'panne_equipement' && event.equipmentId === scheduled.id
+            ? { ...event, endsAtTick: repairEndsAtTick }
+            : event,
         ),
         kpiTotals: setKpiFinances(
           state.kpiTotals,
@@ -1009,7 +1266,7 @@ export function applyDayAction(
           {
             tick: state.tick,
             level: 'info',
-            message: `Équipement ${item.id} réparé (${config.repairCost / 100} €).`,
+            message: `Réparation de ${item.id} planifiée (${config.repairCost / 100} €, ${config.repairDelayMinutes} min).`,
           },
         ],
       }

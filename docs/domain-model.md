@@ -217,6 +217,21 @@ Ces valeurs sont **paramétrables** et vivent dans une configuration typée, pas
 - **Fin de journée** : à 16:00 ou sur `endDay`, les patients en attente partent sans consultation
   (comptés comme abandons), les consultations en cours sont menées à terme, les ressources sont libérées.
 
+### 5.4 Événements et équipements (M8)
+
+- **Catalogue** — `src/domain/events/events.config.ts` : cinq définitions horodatées, calendrier
+  J1–J3, combinaisons J4/J5 et réglages chiffrés (voir ADR-0007). Le tirage utilise le flux PRNG
+  `events` et reste déterministe.
+- **Effets simulés** : vague de grippe (`arrivalRate ×2,5`, consultations `+5 min`, satisfaction
+  d'attente ×1,5, contagion si salle d'attente > 100 %) ; panne ECG (`ecg-1` non opérationnel
+  240 min, examens ECG bloqués) ; médecin en retard (90 min) ; contrôle surprise (note de conformité
+  sur les 4 h précédentes, delta de réputation) ; patient mystère (patient atypique injecté dans le
+  parcours).
+- **Réparation payante** : `repairEquipment` coûte 50 € et planifie la remise en service 30 min plus
+  tard ; elle peut accélérer la remise en service automatique sans double paiement.
+- **Projection** : `Snapshot.activeEvents` et `Snapshot.equipment` exposent les événements en cours
+  et l'état des équipements (opérationnel, fin de réparation) à l'interface.
+
 ---
 
 ## 6. Contraintes du domaine

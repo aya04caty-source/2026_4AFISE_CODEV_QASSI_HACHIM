@@ -71,6 +71,24 @@ export function breakEquipment(equipment: Equipment, repairTicks: Tick, currentT
   })
 }
 
+/**
+ * Planifie ou accélère une réparation payante : l'équipement reste indisponible
+ * jusqu'au tick `endsAtTick`. Refuse un équipement déjà opérationnel.
+ */
+export function scheduleEquipmentRepair(equipment: Equipment, endsAtTick: Tick): Equipment {
+  if (equipment.operational) {
+    throw new InvariantError(`L'équipement ${equipment.id} est déjà opérationnel.`)
+  }
+  if (!Number.isInteger(endsAtTick) || endsAtTick < 0) {
+    throw new RangeError(`Fin de réparation invalide : ${endsAtTick}`)
+  }
+  return assertEquipmentInvariants({
+    ...equipment,
+    operational: false,
+    repairEndsAtTick: endsAtTick,
+  })
+}
+
 /** Remet l'équipement en service immédiatement (réparation manuelle ou fin planifiée). */
 export function restoreEquipment(equipment: Equipment): Equipment {
   return assertEquipmentInvariants({
