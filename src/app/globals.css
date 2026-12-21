@@ -371,6 +371,32 @@ button[data-active='true'] {
   background: linear-gradient(180deg, #10231a 0%, var(--panel) 70%);
 }
 
+.campaign-failure {
+  border: 1px solid #7f1d1d;
+  background: #250f0f;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  color: #fca5a5;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.campaign-failure strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.campaign-failure p {
+  margin: 0;
+}
+
+.campaign-summary {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #212a36;
+}
+
 .briefing {
   border-color: #115e59;
 }

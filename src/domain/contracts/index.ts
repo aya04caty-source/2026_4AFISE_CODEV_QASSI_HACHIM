@@ -247,6 +247,55 @@ export interface ScoreBreakdown {
 }
 
 /* ========================================================================== */
+/* Campagne (M9)                                                              */
+/* ========================================================================== */
+
+export type CampaignStatus = 'in_progress' | 'completed' | 'failed';
+
+export type CampaignFailureKind =
+  | 'faillite'
+  | 'effondrement_equipe'
+  | 'scandale'
+  | 'retrait_agrement';
+
+export interface CampaignFailureView {
+  readonly kind: CampaignFailureKind;
+  /** Explication pédagogique de la décision ayant conduit à l'échec. */
+  readonly explanation: string;
+}
+
+export interface CampaignDayView {
+  readonly day: number;
+  readonly ipc: number;
+  readonly grade: Grade;
+  readonly title: TitleId;
+  readonly cash: Centimes;
+  readonly reputation: number;
+  readonly errorRate: number;
+  readonly patientsSeen: number;
+  readonly patientsAbandoned: number;
+}
+
+/** État de la campagne de cinq journées exposé à l'interface. */
+export interface CampaignView {
+  readonly day: number;
+  readonly dayCount: number;
+  readonly status: CampaignStatus;
+  readonly cash: Centimes;
+  readonly reputation: number;
+  readonly resignations: number;
+  readonly majorNonConformities: number;
+  readonly errorStreak: number;
+  readonly history: readonly CampaignDayView[];
+  readonly averageScore: number | null;
+  readonly progressionBonus: number;
+  readonly finalScore: number | null;
+  /** Vrai pendant le rejeu libre d'une journée déjà réussie. */
+  readonly replaying: boolean;
+  readonly failure?: CampaignFailureView;
+}
+
+/* ========================================================================== */
 /* Snapshot — tout ce que l'interface a le droit de lire                       */
 /* ========================================================================== */
 
@@ -274,6 +323,9 @@ export interface Snapshot {
 
   /** Journal horodaté des faits marquants (lu aussi par le contrôle surprise). */
   readonly log: readonly LogEntry[];
+
+  /** Vue de campagne, absente d'une simulation de journée isolée. */
+  readonly campaign?: CampaignView;
 }
 
 /* ========================================================================== */
@@ -287,6 +339,9 @@ export type Action =
   | { readonly type: 'pause' }
   | { readonly type: 'resume' }
   | { readonly type: 'setSpeed'; readonly speed: Speed }
+  /* Cycle de vie de la campagne (M9) */
+  | { readonly type: 'nextDay' }
+  | { readonly type: 'replayDay' }
   /* Gestion des patients */
   | {
       readonly type: 'assignPatient';

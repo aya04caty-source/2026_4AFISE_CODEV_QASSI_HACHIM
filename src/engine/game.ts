@@ -1,19 +1,30 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
-import type { Action, Seed, Simulation, Snapshot } from '@/domain/contracts'
-import { createSimulation } from '@/domain/systems/simulation'
+import type { Action, Seed, Snapshot } from '@/domain/contracts'
+import {
+  createCampaignSimulation,
+  deserializeCampaignState,
+  serializeCampaignState,
+  type CampaignSimulation,
+} from '@/domain/systems/campaign'
 
 /**
- * Moteur de jeu côté client (M7).
+ * Moteur de jeu côté client (M7–M9).
  *
  * Le moteur ne contient aucune règle métier : il détient l'instance
- * `Simulation` du domaine et publie son `Snapshot` dans un store. Toute action
- * passe par `dispatch` ; une action refusée par le domaine (InvariantError) est
- * capturée pour l'interface sans corrompre la partie en cours.
+ * `Simulation` de campagne du domaine et publie son `Snapshot` dans un store.
+ * Toute action passe par `dispatch` ; une action refusée par le domaine
+ * (InvariantError) est capturée pour l'interface sans corrompre la partie.
  */
 
 export interface GameState {
   readonly snapshot: Snapshot
   readonly error: string | null
+}
+
+/** Adaptateur de persistance locale (injecté par l'application, absent des tests). */
+export interface GameStorage {
+  load(): string | null
+  save(value: string): void
 }
 
 export interface GameEngine {
@@ -23,11 +34,14 @@ export interface GameEngine {
   dispatch(action: Action): Snapshot
   advance(ticks: number): Snapshot
   reset(options?: { readonly seed?: Seed; readonly day?: number }): Snapshot
+  /** Restaure la campagne sauvegardée dans le stockage, si elle est valide. */
+  restoreSaved(): boolean
 }
 
 export interface GameEngineOptions {
   readonly seed: Seed
   readonly day?: number
+  readonly storage?: GameStorage
 }
 
 function errorMessage(error: unknown): string {
@@ -36,7 +50,7 @@ function errorMessage(error: unknown): string {
 
 export function createGameEngine(options: GameEngineOptions): GameEngine {
   let day = options.day ?? 1
-  let simulation: Simulation = createSimulation(options.seed, { day })
+  let simulation: CampaignSimulation = createCampaignSimulation(options.seed, { startDay: day })
   const store = createStore<GameState>(() => ({
     snapshot: simulation.getSnapshot(),
     error: null,
@@ -45,6 +59,16 @@ export function createGameEngine(options: GameEngineOptions): GameEngine {
   const publish = (snapshot: Snapshot, error: string | null = null): Snapshot => {
     store.setState({ snapshot, error })
     return snapshot
+  }
+
+  const persist = (): void => {
+    if (options.storage === undefined) return
+    try {
+      options.storage.save(serializeCampaignState(simulation.getState()))
+    } catch {
+      // Une sauvegarde locale indisponible (quota, navigation privée) ne doit
+      // jamais interrompre la partie en cours.
+    }
   }
 
   return {
@@ -56,7 +80,9 @@ export function createGameEngine(options: GameEngineOptions): GameEngine {
 
     dispatch(action: Action): Snapshot {
       try {
-        return publish(simulation.dispatch(action))
+        const snapshot = simulation.dispatch(action)
+        persist()
+        return publish(snapshot)
       } catch (error) {
         const current = store.getState().snapshot
         store.setState({ error: errorMessage(error) })
@@ -68,7 +94,9 @@ export function createGameEngine(options: GameEngineOptions): GameEngine {
       const current = store.getState().snapshot
       if (ticks <= 0 || current.status !== 'running') return current
       try {
-        return publish(simulation.advance(ticks))
+        const snapshot = simulation.advance(ticks)
+        persist()
+        return publish(snapshot)
       } catch (error) {
         store.setState({ error: errorMessage(error) })
         return current
@@ -78,8 +106,28 @@ export function createGameEngine(options: GameEngineOptions): GameEngine {
     reset(resetOptions = {}): Snapshot {
       const seed = resetOptions.seed ?? store.getState().snapshot.seed
       day = resetOptions.day ?? day
-      simulation = createSimulation(seed, { day })
+      simulation = createCampaignSimulation(seed, { startDay: day })
+      persist()
       return publish(simulation.getSnapshot())
+    },
+
+    restoreSaved(): boolean {
+      if (options.storage === undefined) return false
+      try {
+        const saved = options.storage.load()
+        if (saved === null || saved.length === 0) return false
+        const restored = deserializeCampaignState(saved)
+        simulation = createCampaignSimulation(restored.seed, {
+          startDay: restored.dayState.day,
+        })
+        const snapshot = simulation.restore(restored)
+        day = restored.dayState.day
+        publish(snapshot)
+        return true
+      } catch {
+        // Sauvegarde corrompue ou incompatible : on conserve la nouvelle campagne.
+        return false
+      }
     },
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DAY_LENGTH_TICKS } from '@/domain/core/clock'
-import { createGameEngine } from '@/engine/game'
+import { createGameEngine, type GameStorage } from '@/engine/game'
 
 const SEED = 20261220
 
@@ -95,5 +95,76 @@ describe('moteur de jeu — store Zustand (M7)', () => {
     expect(reset.seed).toBe(42)
     expect(reset.day).toBe(2)
     expect(engine.store.getState().error).toBeNull()
+  })
+
+  it('enchaîne les journées de campagne via nextDay et transmet l’état', () => {
+    const engine = createGameEngine({ seed: SEED })
+    engine.dispatch({ type: 'startDay' })
+    const ended = engine.dispatch({ type: 'endDay' })
+    expect(ended.campaign?.history).toHaveLength(1)
+
+    const next = engine.dispatch({ type: 'nextDay' })
+    expect(next.day).toBe(2)
+    expect(next.status).toBe('briefing')
+    expect(next.campaign?.day).toBe(2)
+    expect(next.campaign?.history).toHaveLength(1)
+    expect(next.kpis.cash).toBe(ended.kpis.cash)
+    expect(engine.store.getState().error).toBeNull()
+  })
+
+  it('rejoue la journée sans effacer l’historique de campagne', () => {
+    const engine = createGameEngine({ seed: SEED })
+    engine.dispatch({ type: 'startDay' })
+    const ended = engine.dispatch({ type: 'endDay' })
+    const history = ended.campaign?.history ?? []
+
+    const replayed = engine.dispatch({ type: 'replayDay' })
+    expect(replayed.status).toBe('briefing')
+    expect(replayed.campaign?.replaying).toBe(true)
+    expect(replayed.campaign?.history).toEqual(history)
+
+    engine.dispatch({ type: 'startDay' })
+    const replayEnded = engine.dispatch({ type: 'endDay' })
+    expect(replayEnded.campaign?.history).toEqual(history)
+
+    const next = engine.dispatch({ type: 'nextDay' })
+    expect(next.status).toBe('briefing')
+    expect(next.day).toBe(2)
+    expect(engine.store.getState().error).toBeNull()
+  })
+
+  it('capture une action de campagne refusée sans modifier le Snapshot', () => {
+    const engine = createGameEngine({ seed: SEED })
+    const before = engine.getSnapshot()
+
+    const after = engine.dispatch({ type: 'nextDay' })
+    expect(after).toBe(before)
+    expect(engine.store.getState().error).toContain('journée en cours')
+  })
+
+  it('sauvegarde et restaure une campagne via le stockage injecté', () => {
+    const memory = new Map<string, string>()
+    const storage: GameStorage = {
+      load: () => memory.get('campaign') ?? null,
+      save: (value) => {
+        memory.set('campaign', value)
+      },
+    }
+
+    const first = createGameEngine({ seed: SEED, storage })
+    first.dispatch({ type: 'startDay' })
+    first.dispatch({ type: 'endDay' })
+    first.dispatch({ type: 'nextDay' })
+    const expected = first.getSnapshot()
+
+    const restored = createGameEngine({ seed: 1, storage })
+    expect(restored.getSnapshot().day).toBe(1)
+    expect(restored.restoreSaved()).toBe(true)
+    expect(JSON.stringify(restored.getSnapshot())).toBe(JSON.stringify(expected))
+
+    memory.set('campaign', '{corrompu')
+    const corrupted = createGameEngine({ seed: 1, storage })
+    expect(corrupted.restoreSaved()).toBe(false)
+    expect(corrupted.getSnapshot().day).toBe(1)
   })
 })

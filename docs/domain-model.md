@@ -230,7 +230,30 @@ Ces valeurs sont **paramétrables** et vivent dans une configuration typée, pas
 - **Réparation payante** : `repairEquipment` coûte 50 € et planifie la remise en service 30 min plus
   tard ; elle peut accélérer la remise en service automatique sans double paiement.
 - **Projection** : `Snapshot.activeEvents` et `Snapshot.equipment` exposent les événements en cours
-  et l'état des équipements (opérationnel, fin de réparation) à l'interface.
+  et l’état des équipements (opérationnel, fin de réparation) à l’interface.
+
+### 5.5 Campagne, échecs et rejeu (M9)
+
+- **Configuration** — `src/domain/systems/campaign.config.ts` : 5 journées, écart de graine
+  `daySeedStride`, seuils d’échec (faillite < −500 000 centimes, 2 démissions, erreurs > 15 % sur
+  2 jours consécutifs, 3 non-conformités majeures), bonus de progression `[0 ; +5]` pour une
+  amélioration de 20 points entre premier et dernier IPC, plafond de note 100.
+- **Transmission** — `DayCarryOver` transmet trésorerie, réputation, fatigue brute par
+  professionnel, professionnels démissionnaires (absents) et équipements cassés avec
+  indisponibilité restante. Un professionnel de l’équipe de base dont la fatigue atteint 80 en fin
+  de journée démissionne. Les renforts temporaires et l’état des salles ne sont pas transmis.
+- **Échecs** — la campagne s’arrête dès une faillite (trésorerie) ou la troisième non-conformité
+  majeure en cours de journée, et en fin de journée sur 2 démissions cumulées ou 2 jours
+  consécutifs à plus de 15 % d’erreurs. Priorité : faillite > effondrement > scandale >
+  retrait d’agrément. L’explication est portée par `CampaignFailureView`.
+- **Rejeu** — `replayDay` restaure le point de départ de la journée (échec effacé). Une journée
+  déjà réussie peut être rejouée librement (`CampaignView.replaying`), mais seul l’état de sa
+  première réussite alimente l’historique, la note finale et `nextDay`.
+- **Note finale** — moyenne des IPC des journées réussies (arrondie à 0,1) + bonus de progression
+  linéaire borné `[0 ; +5]`, plafonnée à 100.
+- **Sauvegarde** — `serializeCampaignState` / `deserializeCampaignState` sérialisent l’état complet
+  pour le `localStorage` du navigateur (adaptateur injecté dans le moteur, restauration après
+  montage React).
 
 ---
 
