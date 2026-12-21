@@ -13,6 +13,7 @@ import {
   dequeue,
   enqueue,
   peek,
+  removeFromQueue,
   reprioritize,
 } from '@/domain/systems/queue'
 
@@ -138,6 +139,22 @@ describe('file d’attente priorisée — M5', () => {
       )
     },
   )
+
+  it('retire un patient par identifiant sans muter la file d’origine', () => {
+    let queue = createQueue()
+    queue = enqueue(queue, waitingPatient('patient-1', 3), 0)
+    queue = enqueue(queue, waitingPatient('patient-2', 2), 1)
+
+    const next = removeFromQueue(queue, 'patient-1')
+
+    expect(next.entries.map((entry) => entry.patient.id)).toEqual(['patient-2'])
+    expect(next.nextSequence).toBe(queue.nextSequence)
+    expect(queue.entries).toHaveLength(2)
+  })
+
+  it('refuse de retirer un patient absent', () => {
+    expect(() => removeFromQueue(createQueue(), 'absent')).toThrow(InvariantError)
+  })
 
   it('fait décroître la patience et cumule l’attente', () => {
     const patient = waitingPatient('patient-1', 3)
