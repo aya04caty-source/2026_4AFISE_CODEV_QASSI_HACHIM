@@ -451,4 +451,50 @@ describe('consultation — cycle de vie et libération des ressources', () => {
     ).toThrow(InvariantError)
     expect(() => finishConsultation({ ...base, tick: -1 })).toThrow(RangeError)
   })
+
+  it('oriente un examen vers la phase exam en gardant la salle occupée', () => {
+    const started = startConsultation({
+      patient: waitingPatient('examen'),
+      staff: newStaff(),
+      room: cabinet(),
+      tick: 0,
+    })
+    const outcome = finishConsultation({
+      consultation: started.consultation,
+      patient: started.patient,
+      staff: started.staff,
+      room: started.room,
+      tick: started.consultation.endsAtTick,
+      quality: createRandom(1).fork('quality'),
+      nextPhase: 'exam',
+    })
+
+    expect(outcome.patient.phase).toBe('exam')
+    expect(outcome.patient.requiresEquipment).toBe('ecg')
+    expect(outcome.patient.assignedStaffId).toBeUndefined()
+    expect(outcome.patient.roomId).toBe('cabinet-1')
+    expect(outcome.staff.currentPatientId).toBeUndefined()
+    expect(outcome.room.occupantIds).toEqual(['patient-1'])
+  })
+
+  it('refuse la phase exam sans équipement requis', () => {
+    const started = startConsultation({
+      patient: waitingPatient('consultation'),
+      staff: newStaff(),
+      room: cabinet(),
+      tick: 0,
+    })
+
+    expect(() =>
+      finishConsultation({
+        consultation: started.consultation,
+        patient: started.patient,
+        staff: started.staff,
+        room: started.room,
+        tick: started.consultation.endsAtTick,
+        quality: createRandom(1).fork('quality'),
+        nextPhase: 'exam',
+      }),
+    ).toThrow(InvariantError)
+  })
 })

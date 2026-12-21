@@ -196,6 +196,11 @@ export interface FinishConsultationInput {
   readonly tick: Tick
   /** Flux PRNG dédié à la qualité (erreurs de consultation, ADR-0004). */
   readonly quality: Random
+  /**
+   * Phase suivante : `billing` par défaut, ou `exam` pour un motif `examen`.
+   * Dans le second cas, la salle reste occupée par le patient pendant l'examen.
+   */
+  readonly nextPhase?: 'billing' | 'exam'
 }
 
 export interface ConsultationOutcome {
@@ -248,6 +253,25 @@ export function finishConsultation(input: FinishConsultationInput): Consultation
   }
 
   const error = quality.chance(consultation.errorProbability)
+  const nextPhase = input.nextPhase ?? 'billing'
+
+  if (nextPhase === 'exam') {
+    if (patient.requiresEquipment === undefined || patient.roomId === undefined) {
+      throw new InvariantError(
+        `Le patient ${patient.id} n'a ni équipement requis ni salle pour passer en examen.`,
+      )
+    }
+    return {
+      patient: transitionPatient(patient, 'exam', { roomId: patient.roomId }),
+      staff: releaseStaff(staff),
+      // Le patient reste dans la salle d'examen jusqu'à la fin de l'examen.
+      room,
+      error,
+      errorProbability: consultation.errorProbability,
+      durationMinutes: consultation.durationMinutes,
+      shortened: consultation.shortened,
+    }
+  }
 
   return {
     patient: transitionPatient(patient, 'billing'),

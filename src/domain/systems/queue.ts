@@ -128,6 +128,22 @@ export function peek(queue: PatientQueue): QueuedPatient | undefined {
 }
 
 /**
+ * Retire un patient de la file par identifiant, sans le faire patienter.
+ *
+ * Utilisé quand le joueur affecte explicitement un patient à un professionnel :
+ * le patient quitte la file sans perdre de patience. Refuse un patient absent.
+ */
+export function removeFromQueue(queue: PatientQueue, patientId: PatientId): PatientQueue {
+  if (!queue.entries.some((entry) => entry.patient.id === patientId)) {
+    throw new InvariantError(`Le patient ${patientId} n'est pas dans la file.`)
+  }
+  return {
+    ...queue,
+    entries: queue.entries.filter((entry) => entry.patient.id !== patientId),
+  }
+}
+
+/**
  * Change la priorité d'un patient déjà en file, puis réordonne.
  *
  * Le rang d'insertion et la date d'entrée sont conservés : à priorité égale,
