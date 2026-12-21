@@ -202,6 +202,21 @@ Ces valeurs sont **paramétrables** et vivent dans une configuration typée, pas
   tirée à la fin dans le flux PRNG `quality`.
 - **Fin de consultation** : le patient passe en `billing` ; la salle et le professionnel sont libérés.
 
+### 5.3 Configuration de la journée jouable (M7)
+
+- **Boucle P1–P9** — `src/domain/systems/day.ts`, configurée par `src/domain/systems/day.config.ts` :
+  équipe (2 médecins, 1 infirmier, 1 secrétaire, 1 technicien), salles (accueil, salle d'attente
+  capacité 12, 2 cabinets, salle d'examen, laboratoire, caisse), équipements (ECG, écho, analyseur).
+  Accueil 2 min, facturation 2 min, départ 1 min, examen 10 min.
+- **Affectation** : uniquement sur décision du joueur (`assignPatient`), avec contrôle du rôle
+  autorisé par motif, de la disponibilité et de l'équipement requis. La file ne se vide jamais seule.
+- **Tarifs par acte** : consultation 25 €, suivi chronique 30 €, vaccination 15 €, examen 40 €,
+  urgence légère 35 € (en centimes dans la configuration).
+- **Événement « médecin en retard »** : au jour 1 uniquement, Dr Martin est indisponible 90 min
+  à partir du démarrage ; il redevient disponible automatiquement à la fin de l'événement.
+- **Fin de journée** : à 16:00 ou sur `endDay`, les patients en attente partent sans consultation
+  (comptés comme abandons), les consultations en cours sont menées à terme, les ressources sont libérées.
+
 ---
 
 ## 6. Contraintes du domaine
