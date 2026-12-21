@@ -223,7 +223,7 @@ Ces valeurs sont **paramétrables** et vivent dans une configuration typée, pas
   J1–J3, combinaisons J4/J5 et réglages chiffrés (voir ADR-0007). Le tirage utilise le flux PRNG
   `events` et reste déterministe.
 - **Effets simulés** : vague de grippe (`arrivalRate ×2,5`, consultations `+5 min`, satisfaction
-  d'attente ×1,5, contagion si salle d'attente > 100 %) ; panne ECG (`ecg-1` non opérationnel
+  d'attente ×1,5, contagion si la salle d'attente est saturée — occupants = capacité) ; panne ECG (`ecg-1` non opérationnel
   240 min, examens ECG bloqués) ; médecin en retard (90 min) ; contrôle surprise (note de conformité
   sur les 4 h précédentes, delta de réputation) ; patient mystère (patient atypique injecté dans le
   parcours).
@@ -304,7 +304,7 @@ Evenement {
 
 | Événement | Modificateurs |
 |---|---|
-| Vague de grippe | `tauxArrivee ×2,5`, `dureeConsultation +5`, seuil de contagion abaissé |
+| Vague de grippe | `tauxArrivee ×2,5`, `dureeConsultation +5`, contagion si salle d'attente saturée |
 | Panne ECG | `equipement(ecg).operationnel = false` |
 | Médecin en retard | `professionnel.disponible = false` pendant 90 min |
 | Contrôle surprise | lit le **journal** des 4 h précédentes (attente, pauses, conformité) |

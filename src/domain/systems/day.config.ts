@@ -38,15 +38,6 @@ export interface EquipmentSeedConfig {
   readonly roomId?: string
 }
 
-export interface LateDoctorConfig {
-  /** Journée de campagne concernée (J1 = tutoriel). */
-  readonly day: number
-  readonly staffId: StaffId
-  readonly durationMinutes: Minutes
-  readonly label: string
-  readonly description: string
-}
-
 export interface DayConfig {
   readonly initialCash: Centimes
   readonly reputation: number
@@ -63,7 +54,6 @@ export interface DayConfig {
   readonly allowedRoles: Readonly<Record<PatientMotive, readonly StaffRole[]>>
   readonly roomKindsByRole: Readonly<Partial<Record<StaffRole, readonly RoomKind[]>>>
   readonly revenue: Readonly<Record<PatientMotive, Centimes>>
-  readonly lateDoctor: LateDoctorConfig
   readonly fatigue: {
     readonly idlePerMinute: number
     readonly busyPerMinute: number
@@ -165,13 +155,6 @@ export const DAY_CONFIG: DayConfig = {
     vaccination: 1500,
     examen: 4000,
     urgence_legere: 3500,
-  },
-  lateDoctor: {
-    day: 1,
-    staffId: EVENTS_CONFIG.definitions.retard_medecin.staffId ?? 'dr-1',
-    durationMinutes: EVENTS_CONFIG.definitions.retard_medecin.durationMinutes,
-    label: EVENTS_CONFIG.definitions.retard_medecin.label,
-    description: EVENTS_CONFIG.definitions.retard_medecin.description,
   },
   fatigue: {
     idlePerMinute: 0.005,

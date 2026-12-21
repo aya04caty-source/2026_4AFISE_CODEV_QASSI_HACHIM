@@ -209,7 +209,7 @@ il modifie la simulation, et le score suit.
 
 | Événement | Déclenchement | Effet simulé | Réponses possibles |
 |---|---|---|---|
-| **Vague de grippe** | J2, ou tirage | `arrivalRate ×2,5` pendant 3 h ; consultations respiratoires +5 min ; risque de contagion si occupation de la salle d'attente > 100 % | ouvrir une zone de débordement, trier, reporter les cas bénins, ajouter des créneaux |
+| **Vague de grippe** | J2, ou tirage | `arrivalRate ×2,5` pendant 3 h ; consultations respiratoires +5 min ; risque de contagion si la salle d'attente est saturée (capacité atteinte) | ouvrir une zone de débordement, trier, reporter les cas bénins, ajouter des créneaux |
 | **Panne de l'ECG** | J3, ou tirage | équipement `ecg` indisponible ; les patients en protocole cardiaque sont bloqués | réparer (coût + délai), rediriger vers un confrère (coût, satisfaction), reporter |
 | **Médecin en retard** | J1 (tutoriel), ou tirage | 1 praticien indisponible 90 min ; ses patients déjà arrivés attendent avec une patience qui décroît vite | redistribuer vers un autre médecin, appeler un remplaçant, rebooker |
 | **Contrôle surprise** | J3, ou tirage | aucune action immédiate : l'inspecteur échantillonne les **4 heures précédentes** (attente max, pauses prises, hygiène, sécurité des locaux) | pas de réponse directe — c'est la conséquence de la discipline de la journée |

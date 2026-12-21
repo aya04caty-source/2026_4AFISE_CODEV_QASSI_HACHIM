@@ -58,7 +58,7 @@ mystère ; ajouter les réparations payantes avec délai et les combinaisons J4/
 
 - `npm run lint` : OK.
 - `npm run typecheck` : OK.
-- `npm run test` : 223 tests / 19 fichiers, OK (dont 6 tests catalogue/contrôle, 11 tests
+- `npm run test` : 226 tests / 19 fichiers, OK (dont 7 tests catalogue/contrôle, 12 tests
   d’intégration journée/événements et 1 test de réparation planifiée).
 - `npm run build` : build Next.js production OK.
 - `npm run test:e2e` : 2 parcours Playwright OK (journée complète M7 ; panne ECG J3, réparation

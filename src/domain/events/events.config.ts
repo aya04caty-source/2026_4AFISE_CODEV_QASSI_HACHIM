@@ -49,15 +49,8 @@ export interface EventsConfig {
     readonly consultationExtraMinutes: Minutes
     /** Multiplicateur de la pénalité de satisfaction par minute d'attente. */
     readonly satisfactionPenaltyMultiplier: number
-    /** Occupation de la salle d'attente à partir de laquelle le risque de contagion s'applique. */
-    readonly contagionSaturationThreshold: number
-    /** Perte de réputation par minute passée au-dessus du seuil de contagion. */
+    /** Perte de réputation par minute passée dans une salle d'attente saturée. */
     readonly contagionReputationLossPerMinute: number
-  }
-  readonly panneEcg: {
-    readonly equipmentId: EquipmentId
-    readonly equipmentKind: EquipmentKind
-    readonly repairMinutes: Minutes
   }
   readonly controleSurprise: {
     /** Fenêtre rétrospective inspectée, en minutes simulées (4 heures). */
@@ -156,13 +149,7 @@ export const EVENTS_CONFIG: EventsConfig = {
     arrivalRateMultiplier: 2.5,
     consultationExtraMinutes: 5,
     satisfactionPenaltyMultiplier: 1.5,
-    contagionSaturationThreshold: 1,
     contagionReputationLossPerMinute: 0.05,
-  },
-  panneEcg: {
-    equipmentId: 'ecg-1',
-    equipmentKind: 'ecg',
-    repairMinutes: 240,
   },
   controleSurprise: {
     lookbackMinutes: 240,

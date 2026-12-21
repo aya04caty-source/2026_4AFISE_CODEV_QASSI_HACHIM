@@ -75,6 +75,20 @@ describe('catalogue et calendrier des événements (M8)', () => {
     }
   })
 
+  it('tire trois événements distincts au jour 5, reproductibles à graine égale', () => {
+    const first = scheduleDayEvents(5, eventSeed())
+    const second = scheduleDayEvents(5, eventSeed())
+
+    expect(first).toEqual(second)
+    expect(first).toHaveLength(EVENTS_CONFIG.day5DrawCount)
+    expect(new Set(first.map((event) => event.kind)).size).toBe(
+      EVENTS_CONFIG.day5DrawCount,
+    )
+    expect(first.map((event) => event.startTick)).toEqual(
+      [...first].map((event) => event.startTick).sort((left, right) => left - right),
+    )
+  })
+
   it('tire un mode libre déterministe après le jour 5', () => {
     const first = scheduleDayEvents(6, eventSeed())
     const second = scheduleDayEvents(6, eventSeed())

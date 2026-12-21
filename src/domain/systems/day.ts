@@ -41,6 +41,7 @@ import {
   closeRoom as closeRoomEntity,
   createRoom,
   dischargePatient,
+  isSaturated,
   openRoom as openRoomEntity,
   type Room,
 } from '@/domain/entities/room'
@@ -351,12 +352,15 @@ function activateEvent(
     }
 
     case 'panne_equipement': {
-      const equipmentId = definition.equipmentId ?? config.events.panneEcg.equipmentId
+      const equipmentId = definition.equipmentId
+      if (equipmentId === undefined) {
+        throw new InvariantError("L'événement panne exige un équipement cible.")
+      }
       const item = next.equipment.find((equipmentItem) => equipmentItem.id === equipmentId)
       if (item === undefined) {
         throw new InvariantError(`Équipement introuvable pour l'événement : ${equipmentId}`)
       }
-      const repairMinutes = config.events.panneEcg.repairMinutes
+      const repairMinutes = definition.durationMinutes
       const broken = item.operational
         ? breakEquipment(item, repairMinutes, tick)
         : item
@@ -366,7 +370,7 @@ function activateEvent(
           equipmentItem.id === broken.id ? broken : equipmentItem,
         ),
       }
-      const endsAtTick = broken.repairEndsAtTick ?? tick + definition.durationMinutes
+      const endsAtTick = broken.repairEndsAtTick ?? tick + repairMinutes
       event = { ...event, endsAtTick, equipmentId: broken.id }
       logLevel = 'critical'
       logMessage = `${definition.label} : ${broken.id} indisponible jusqu'au tick ${endsAtTick}.`
@@ -673,20 +677,16 @@ function stepDay(state: DayState, config: DayConfig): DayState {
     }
   }
 
-  // Contagion de la vague de grippe : une salle d'attente saturée dégrade la réputation.
+  // Contagion de la vague de grippe : la salle d'attente pleine dégrade la réputation.
   if (vagueGrippe) {
     const waitingRoom = rooms.find((room) => room.kind === 'salle_attente')
-    if (waitingRoom !== undefined && waitingRoom.capacity > 0) {
-      const occupancy = waitingRoom.occupantIds.length / waitingRoom.capacity
-      if (occupancy > config.events.vagueGrippe.contagionSaturationThreshold) {
-        reputation = Math.max(
-          0,
-          round4(
-            reputation -
-              config.events.vagueGrippe.contagionReputationLossPerMinute,
-          ),
-        )
-      }
+    if (waitingRoom !== undefined && isSaturated(waitingRoom)) {
+      reputation = Math.max(
+        0,
+        round4(
+          reputation - config.events.vagueGrippe.contagionReputationLossPerMinute,
+        ),
+      )
     }
   }
 

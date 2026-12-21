@@ -16,6 +16,7 @@ import { createQueue, enqueue } from '@/domain/systems/queue'
 import { recordKpiArrival } from '@/domain/score/kpis'
 
 const SEED = 20261221
+const PANNE_ECG = EVENTS_CONFIG.definitions.panne_equipement
 
 function configWithEvents(overrides: Partial<EventsConfig>): DayConfig {
   return { ...DAY_CONFIG, events: { ...EVENTS_CONFIG, ...overrides } }
@@ -135,6 +136,45 @@ describe('vague de grippe (M8)', () => {
     expect(basePatient?.satisfaction).toBe(99.3)
     expect(vaguePatient?.satisfaction).toBe(98.9)
   })
+
+  it('dégrade la réputation quand la salle d’attente est saturée', () => {
+    const at60 = advanceDay(startedDay(2), 60)
+    const waitingRoom = at60.rooms.find((room) => room.kind === 'salle_attente')
+    if (waitingRoom === undefined) throw new Error("Salle d'attente absente")
+
+    const cleared: DayState = {
+      ...at60,
+      reputation: 50,
+      patients: [],
+      queue: createQueue(),
+      rooms: at60.rooms.map((room) =>
+        room.id === waitingRoom.id ? { ...room, occupantIds: [] } : room,
+      ),
+    }
+    const saturated: DayState = {
+      ...cleared,
+      rooms: cleared.rooms.map((room) =>
+        room.id === waitingRoom.id
+          ? {
+              ...room,
+              occupantIds: Array.from(
+                { length: waitingRoom.capacity },
+                (_, index) => `occupant-${index}`,
+              ),
+            }
+          : room,
+      ),
+    }
+
+    const clearAfter = advanceDay(cleared, 1)
+    const saturatedAfter = advanceDay(saturated, 1)
+
+    expect(clearAfter.reputation).toBe(50)
+    expect(saturatedAfter.reputation).toBeCloseTo(
+      50 - EVENTS_CONFIG.vagueGrippe.contagionReputationLossPerMinute,
+      4,
+    )
+  })
 })
 
 describe('panne de l’ECG et réparations (M8)', () => {
@@ -150,9 +190,7 @@ describe('panne de l’ECG et réparations (M8)', () => {
     expect(state.tick).toBe(30)
     expect(event?.label).toBe("Panne de l'ECG")
     expect(ecg?.operational).toBe(false)
-    expect(ecg?.repairEndsAtTick).toBe(
-      30 + EVENTS_CONFIG.panneEcg.repairMinutes,
-    )
+    expect(ecg?.repairEndsAtTick).toBe(30 + PANNE_ECG.durationMinutes)
 
     const exam = waitingPatient('p-ecg', 'examen', 'ecg')
     state = withInjectedPatient(state, exam)
@@ -211,9 +249,9 @@ describe('panne de l’ECG et réparations (M8)', () => {
 
   it('remet l’ECG en service automatiquement à la fin de la panne', () => {
     let state = advanceDay(startedDay(3), 30)
-    state = advanceDay(state, EVENTS_CONFIG.panneEcg.repairMinutes + 1, DAY_CONFIG)
+    state = advanceDay(state, PANNE_ECG.durationMinutes + 1, DAY_CONFIG)
 
-    expect(state.tick).toBe(30 + EVENTS_CONFIG.panneEcg.repairMinutes + 1)
+    expect(state.tick).toBe(30 + PANNE_ECG.durationMinutes + 1)
     expect(state.equipment.find((item) => item.id === 'ecg-1')?.operational).toBe(true)
     expect(state.activeEvents.some((item) => item.kind === 'panne_equipement')).toBe(false)
   })
@@ -351,42 +389,62 @@ describe('patient mystère (M8)', () => {
 })
 
 describe('combinaisons et déterminisme (M8)', () => {
-  it('joue les journées 4 et 5 avec leurs événements sans casser le déterminisme', () => {
-    function playEventDay(day: number, listen: boolean): string {
-      let state = startedDay(day)
-      const seen = new Set<string>()
-      while (state.status === 'running') {
-        state = advanceDay(state, 1)
-        for (const event of state.activeEvents) seen.add(event.kind)
-        if (listen && state.queue.entries.length > 0) {
-          const patient = state.queue.entries[0]?.patient
-          if (patient !== undefined) {
-            const staff = state.staff.find(
-              (member) =>
-                member.available &&
-                member.currentPatientId === undefined &&
-                DAY_CONFIG.allowedRoles[patient.motive].includes(member.role),
-            )
-            if (staff !== undefined) {
-              try {
-                state = applyDayAction(state, {
-                  type: 'assignPatient',
-                  patientId: patient.id,
-                  staffId: staff.id,
-                })
-              } catch (error) {
-                if (!(error instanceof InvariantError)) throw error
-              }
+  interface PlayedDay {
+    readonly snapshot: string
+    readonly kinds: readonly string[]
+  }
+
+  function playEventDay(day: number, listen: boolean): PlayedDay {
+    let state = startedDay(day)
+    const seen = new Set<string>()
+    while (state.status === 'running') {
+      state = advanceDay(state, 1)
+      for (const event of state.activeEvents) seen.add(event.kind)
+      if (listen && state.queue.entries.length > 0) {
+        const patient = state.queue.entries[0]?.patient
+        if (patient !== undefined) {
+          const staff = state.staff.find(
+            (member) =>
+              member.available &&
+              member.currentPatientId === undefined &&
+              DAY_CONFIG.allowedRoles[patient.motive].includes(member.role),
+          )
+          if (staff !== undefined) {
+            try {
+              state = applyDayAction(state, {
+                type: 'assignPatient',
+                patientId: patient.id,
+                staffId: staff.id,
+              })
+            } catch (error) {
+              if (!(error instanceof InvariantError)) throw error
             }
           }
         }
       }
-      return JSON.stringify(buildSnapshot(state)) + [...seen].sort().join(',')
     }
+    return {
+      snapshot: JSON.stringify(buildSnapshot(state)),
+      kinds: [...seen].sort(),
+    }
+  }
 
+  it('joue le jour 4 avec deux événements combinés, de façon déterministe', () => {
     const first = playEventDay(4, true)
     const second = playEventDay(4, true)
-    expect(second).toBe(first)
-    expect(playEventDay(5, false)).not.toBe('')
+
+    expect(second).toEqual(first)
+    expect(first.kinds).toHaveLength(EVENTS_CONFIG.day4DrawCount)
+    expect(new Set(first.kinds).size).toBe(first.kinds.length)
+  })
+
+  it('joue le jour 5 avec trois événements distincts, de façon déterministe', () => {
+    const first = playEventDay(5, false)
+    const second = playEventDay(5, false)
+
+    expect(second).toEqual(first)
+    expect(first.snapshot).not.toBe('')
+    expect(first.kinds).toHaveLength(EVENTS_CONFIG.day5DrawCount)
+    expect(new Set(first.kinds).size).toBe(first.kinds.length)
   })
 })

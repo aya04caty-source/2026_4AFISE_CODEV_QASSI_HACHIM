@@ -3,6 +3,7 @@
 import type { Action, PatientView, Snapshot } from '@/domain/contracts'
 import {
   ELIGIBLE_ROLES,
+  EQUIPMENT_LABELS,
   PILLAR_LABELS,
   PILLAR_ORDER,
   PHASE_LABELS,
@@ -26,13 +27,8 @@ interface SidePanelProps {
 
 const PRIORITIES = [1, 2, 3, 4, 5] as const
 
-const DEMO_DAYS = [1, 2, 3, 4, 5] as const
-
-const EQUIPMENT_LABELS: Readonly<Record<string, string>> = {
-  ecg: 'ECG',
-  echo: 'Échographe',
-  analyseur_biologie: 'Analyseur biologique',
-}
+/** La campagne PRD couvre 5 journées ; le contrat gelé n'expose que la journée courante. */
+const CAMPAIGN_DAYS: readonly number[] = [1, 2, 3, 4, 5]
 
 function tone(value: number, warn: number, danger: number): string {
   if (value >= danger) return 'bad'
@@ -77,7 +73,7 @@ export function SidePanel({
           <div className="action-group">
             <span className="action-label">Journée de démonstration</span>
             <div className="actions">
-              {DEMO_DAYS.map((day) => (
+              {CAMPAIGN_DAYS.map((day) => (
                 <button
                   key={day}
                   type="button"
@@ -131,7 +127,7 @@ export function SidePanel({
             <button type="button" data-testid="new-seed" onClick={onNewSeed}>
               Nouvelle graine
             </button>
-            {snapshot.day < DEMO_DAYS.length ? (
+            {snapshot.day < CAMPAIGN_DAYS.length ? (
               <button
                 type="button"
                 data-testid="next-day"
@@ -247,7 +243,7 @@ export function SidePanel({
               data-operational={item.operational}
             >
               <span>
-                <strong>{EQUIPMENT_LABELS[item.kind] ?? item.kind}</strong>
+                <strong>{EQUIPMENT_LABELS[item.kind]}</strong>
                 <small>
                   {item.operational
                     ? 'opérationnel'

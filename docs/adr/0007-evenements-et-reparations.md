@@ -23,8 +23,9 @@ J4/J5 doivent tirer des combinaisons reproductibles.
    même planning, mêmes effets.
 3. **Effets** :
    - *Vague de grippe* : `arrivalRate ×2,5` pendant 3 h, `+5 min` sur les consultations,
-     pénalité de satisfaction d'attente ×1,5, perte de réputation par minute si la salle d'attente
-     dépasse 100 %.
+     pénalité de satisfaction d'attente ×1,5, perte de réputation par minute dès que la salle
+     d'attente est saturée (`isSaturated` : occupants = capacité, seul état atteignable puisque
+     la capacité est un invariant).
    - *Panne ECG* : `ecg-1` passe non opérationnel avec remise en service automatique à
      `startTick + 240 min` ; les patients dont l'équipement requis est l'ECG ne peuvent pas être
      affectés. « Réparer » coûte 50 € et ramène la remise en service à 30 min ; une réparation
