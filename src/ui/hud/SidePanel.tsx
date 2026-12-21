@@ -1,10 +1,12 @@
 'use client'
 
-import type { PatientView, Snapshot } from '@/domain/contracts'
+import type { Action, PatientView, Snapshot } from '@/domain/contracts'
 import {
+  ELIGIBLE_ROLES,
   PILLAR_LABELS,
   PILLAR_ORDER,
   PHASE_LABELS,
+  ROLE_LABELS,
   TITLE_LABELS,
   formatEuros,
   formatMinutes,
@@ -14,7 +16,14 @@ import {
 interface SidePanelProps {
   snapshot: Snapshot
   selected: PatientView | null
+  error: string | null
+  onSelect: (id: string | null) => void
+  onDispatch: (action: Action) => void
+  onReplay: () => void
+  onNewSeed: () => void
 }
+
+const PRIORITIES = [1, 2, 3, 4, 5] as const
 
 function tone(value: number, warn: number, danger: number): string {
   if (value >= danger) return 'bad'
@@ -22,15 +31,92 @@ function tone(value: number, warn: number, danger: number): string {
   return ''
 }
 
-export function SidePanel({ snapshot, selected }: SidePanelProps) {
+function staffStatus(available: boolean, currentPatientId?: string): string {
+  if (!available) return 'absent'
+  if (currentPatientId !== undefined) return 'en consultation'
+  return 'disponible'
+}
+
+export function SidePanel({
+  snapshot,
+  selected,
+  error,
+  onSelect,
+  onDispatch,
+  onReplay,
+  onNewSeed,
+}: SidePanelProps) {
   const { score, kpis, activeEvents } = snapshot
+  const patientById = new Map(snapshot.patients.map((patient) => [patient.id, patient]))
+  const eligibleStaff =
+    selected === null
+      ? []
+      : snapshot.staff.filter((member) => ELIGIBLE_ROLES[selected.motive].includes(member.role))
 
   return (
     <aside className="side">
+      {snapshot.status === 'briefing' ? (
+        <section className="card briefing" data-testid="briefing">
+          <h2>Briefing</h2>
+          <p className="muted">
+            Journée {snapshot.day} · graine {snapshot.seed}. Le cabinet ouvre à 08:00 pour 8 heures.
+            Un médecin sera en retard au démarrage : répartissez les patients sur l’équipe présente.
+          </p>
+          <button
+            type="button"
+            className="primary"
+            data-testid="start-day"
+            onClick={() => onDispatch({ type: 'startDay' })}
+          >
+            Démarrer la journée
+          </button>
+        </section>
+      ) : null}
+
+      {snapshot.status === 'ended' ? (
+        <section className="card result" data-testid="day-result">
+          <h2>Résultat de la journée</h2>
+          <div className="score-total">
+            <strong data-testid="final-ipc">{Math.round(score.total)}</strong>
+            <span className="grade" data-grade={score.grade}>
+              {score.grade}
+            </span>
+            <span className="title-chip">{TITLE_LABELS[score.title]}</span>
+          </div>
+          <p className="muted">Indice de performance du cabinet (IPC) sur 100.</p>
+          <div className="kpi">
+            <span>Patients traités</span>
+            <strong>{kpis.patientsSeen}</strong>
+          </div>
+          <div className="kpi">
+            <span>Abandons</span>
+            <strong>{kpis.patientsAbandoned}</strong>
+          </div>
+          <div className="kpi">
+            <span>Recettes</span>
+            <strong>{formatEuros(kpis.cash)}</strong>
+          </div>
+          <div className="actions">
+            <button type="button" data-testid="replay-day" onClick={onReplay}>
+              Rejouer (même graine)
+            </button>
+            <button type="button" data-testid="new-seed" onClick={onNewSeed}>
+              Nouvelle graine
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {error !== null ? (
+        <section className="card error" role="alert" data-testid="action-error">
+          {error}
+        </section>
+      ) : null}
+
       <section className="card">
         <h2>Indice de performance</h2>
         <div className="score-total">
-          <strong>{Math.round(score.total)}</strong>
+          <strong data-testid="live-ipc">{Math.round(score.total)}</strong>
           <span className="grade" data-grade={score.grade}>
             {score.grade}
           </span>
@@ -60,7 +146,7 @@ export function SidePanel({ snapshot, selected }: SidePanelProps) {
         <h2>Journée en cours</h2>
         <div className="kpi">
           <span>Patients traités</span>
-          <strong>{kpis.patientsSeen}</strong>
+          <strong data-testid="kpi-seen">{kpis.patientsSeen}</strong>
         </div>
         <div className="kpi">
           <span>En attente</span>
@@ -101,6 +187,39 @@ export function SidePanel({ snapshot, selected }: SidePanelProps) {
       ) : null}
 
       <section className="card">
+        <h2>File d’attente</h2>
+        {snapshot.queue.length === 0 ? (
+          <p className="muted">Aucun patient en attente.</p>
+        ) : (
+          <div className="queue">
+            {snapshot.queue.map((id, index) => {
+              const patient = patientById.get(id)
+              if (patient === undefined) return null
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="queue-item"
+                  data-testid={`queue-${id}`}
+                  data-selected={selected?.id === id}
+                  onClick={() => onSelect(id)}
+                >
+                  <span className="queue-rank">{index + 1}</span>
+                  <span className="queue-main">
+                    <strong>{motiveLabel(patient.motive)}</strong>
+                    <small>
+                      {patient.id} · patience {Math.round(patient.patience)} %
+                    </small>
+                  </span>
+                  <span className="queue-priority">P{patient.priority}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="card">
         <h2>Patient sélectionné</h2>
         {selected ? (
           <>
@@ -126,10 +245,98 @@ export function SidePanel({ snapshot, selected }: SidePanelProps) {
                 {Math.round(selected.patience)} %
               </strong>
             </div>
+
+            {selected.phase === 'waiting' ? (
+              <div className="patient-actions">
+                <div className="action-group">
+                  <span className="action-label">Priorité</span>
+                  <div className="actions">
+                    {PRIORITIES.map((priority) => (
+                      <button
+                        key={priority}
+                        type="button"
+                        data-testid={`priority-${priority}`}
+                        data-active={selected.priority === priority}
+                        onClick={() =>
+                          onDispatch({
+                            type: 'reprioritize',
+                            patientId: selected.id,
+                            position: priority,
+                          })
+                        }
+                      >
+                        P{priority}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="action-group">
+                  <span className="action-label">Affecter à</span>
+                  <div className="actions">
+                    {eligibleStaff.map((member) => {
+                      const busy =
+                        !member.available || member.currentPatientId !== undefined
+                      return (
+                        <button
+                          key={member.id}
+                          type="button"
+                          data-testid={`assign-${member.id}`}
+                          disabled={busy}
+                          title={staffStatus(member.available, member.currentPatientId)}
+                          onClick={() =>
+                            onDispatch({
+                              type: 'assignPatient',
+                              patientId: selected.id,
+                              staffId: member.id,
+                            })
+                          }
+                        >
+                          {member.name}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="ghost-danger"
+                  data-testid="reschedule"
+                  onClick={() =>
+                    onDispatch({ type: 'reschedulePatient', patientId: selected.id })
+                  }
+                >
+                  Reporter le patient
+                </button>
+              </div>
+            ) : null}
           </>
         ) : (
-          <p className="muted">Cliquez sur un patient du plan pour voir son parcours.</p>
+          <p className="muted">
+            Cliquez sur un patient du plan ou dans la file d’attente pour voir son parcours.
+          </p>
         )}
+      </section>
+
+      <section className="card">
+        <h2>Équipe</h2>
+        {snapshot.staff.map((member) => (
+          <div
+            className="staff-row"
+            key={member.id}
+            data-testid={`staff-${member.id}`}
+            data-available={member.available}
+          >
+            <span>
+              <strong>{member.name}</strong>
+              <small>
+                {ROLE_LABELS[member.role]} · {staffStatus(member.available, member.currentPatientId)}
+              </small>
+            </span>
+            <span className={tone(member.fatigue, 55, 75)}>{Math.round(member.fatigue)} %</span>
+          </div>
+        ))}
       </section>
     </aside>
   )

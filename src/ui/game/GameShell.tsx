@@ -1,37 +1,32 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Speed } from '@/domain/contracts'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { Action, Speed } from '@/domain/contracts'
+import { gameEngine, useGameStore } from '@/engine/store'
 import { CabinetCanvas } from '@/ui/canvas/CabinetCanvas'
 import { formatClock, ticksPerSecond } from '@/ui/format'
 import { SidePanel } from '@/ui/hud/SidePanel'
-import { advanceMock } from '@/ui/mock/advanceMock'
-import { createMockWorld, type MockWorld } from '@/ui/mock/world'
 
-const BASE_SEED = 20261201
 const SPEEDS: readonly Speed[] = [1, 2, 4]
 
 /**
- * Écran de jeu (issues #10 à #13).
+ * Écran de jeu (M7).
  *
- * En M1 la source d'état est le **mock** : la boucle de temps, le rendu et les
- * interactions sont réels ; seule la simulation est temporaire.
- * Au M2, remplacer `advanceMock` par l'appel au moteur (`src/engine/`) suffit :
- * ce composant ne connaît que `Snapshot` et `Speed`.
+ * La source d'état est le moteur réel (`src/engine/`) : ce composant lit le
+ * `Snapshot` publié par le store et n'émet que des `Action`. La boucle à pas
+ * fixe accumule le temps réel puis avance d'un nombre entier de ticks ; sa
+ * cadence suit `Snapshot.speed`, jamais la durée d'une frame.
  */
 export function GameShell() {
-  const [world, setWorld] = useState<MockWorld>(() => createMockWorld(BASE_SEED))
+  const snapshot = useGameStore((state) => state.snapshot)
+  const error = useGameStore((state) => state.error)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [speed, setSpeed] = useState<Speed>(1)
-  const runRef = useRef(0)
 
-  const speedRef = useRef<Speed>(1)
-  useEffect(() => {
-    speedRef.current = speed
-  }, [speed])
+  const dispatch = useCallback((action: Action) => {
+    gameEngine.dispatch(action)
+  }, [])
 
-  // Boucle à pas fixe : on accumule le temps réel et on avance d'un nombre
-  // entier de ticks. La simulation ne dépend jamais de la durée d'une frame.
+  // Boucle à pas fixe : la simulation ne dépend jamais de la durée d'une frame.
   useEffect(() => {
     let frame = 0
     let last = performance.now()
@@ -41,14 +36,17 @@ export function GameShell() {
       const delta = Math.min(0.5, (now - last) / 1000)
       last = now
 
-      const rate = ticksPerSecond(speedRef.current)
+      const current = gameEngine.getSnapshot()
+      const rate = current.status === 'running' ? ticksPerSecond(current.speed) : 0
       if (rate > 0) {
         accumulator += delta * rate
         const ticks = Math.floor(accumulator)
         if (ticks > 0) {
           accumulator -= ticks
-          setWorld((current) => advanceMock(current, ticks))
+          gameEngine.advance(ticks)
         }
+      } else {
+        accumulator = 0
       }
 
       frame = requestAnimationFrame(loop)
@@ -61,36 +59,43 @@ export function GameShell() {
   // Raccourcis clavier du PRD §4
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      const status = gameEngine.getSnapshot().status
+      if (status !== 'running' && status !== 'paused') return
+
       if (event.code === 'Space') {
         event.preventDefault()
-        setSpeed((current) => (current === 0 ? 1 : 0))
+        gameEngine.dispatch({ type: status === 'paused' ? 'resume' : 'pause' })
         return
       }
-      if (event.key === '1') setSpeed(1)
-      if (event.key === '2') setSpeed(2)
-      if (event.key === '4') setSpeed(4)
+      if (event.key === '1') gameEngine.dispatch({ type: 'setSpeed', speed: 1 })
+      if (event.key === '2') gameEngine.dispatch({ type: 'setSpeed', speed: 2 })
+      if (event.key === '4') gameEngine.dispatch({ type: 'setSpeed', speed: 4 })
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const snapshot = world.snapshot
   const ended = snapshot.status === 'ended'
+  const active = snapshot.status === 'running' || snapshot.status === 'paused'
+  const paused = snapshot.status === 'paused' || snapshot.speed === 0
 
   const selected = useMemo(
     () => snapshot.patients.find((patient) => patient.id === selectedId) ?? null,
     [snapshot.patients, selectedId],
   )
 
-  const restart = () => {
-    runRef.current += 1
+  const replay = useCallback(() => {
     setSelectedId(null)
-    setSpeed(1)
-    setWorld(createMockWorld(BASE_SEED + runRef.current))
-  }
+    gameEngine.reset({ seed: snapshot.seed, day: snapshot.day })
+  }, [snapshot.day, snapshot.seed])
+
+  const newSeed = useCallback(() => {
+    setSelectedId(null)
+    gameEngine.reset({ seed: snapshot.seed + 1, day: snapshot.day })
+  }, [snapshot.day, snapshot.seed])
 
   return (
-    <div className="shell">
+    <div className="shell" data-testid="game-shell" data-status={snapshot.status}>
       <header className="topbar">
         <div className="brand">
           Clinique <span>sous pression</span>
@@ -108,25 +113,38 @@ export function GameShell() {
         <div className="speeds">
           <button
             type="button"
-            onClick={() => setSpeed(0)}
-            data-active={speed === 0}
+            data-testid="pause"
+            disabled={!active}
+            onClick={() => dispatch({ type: paused ? 'resume' : 'pause' })}
+            data-active={paused && active}
             title="Pause (Espace)"
           >
-            ❚❚
+            {paused && active ? '▶' : '❚❚'}
           </button>
           {SPEEDS.map((value) => (
             <button
               key={value}
               type="button"
-              onClick={() => setSpeed(value)}
-              data-active={speed === value}
+              data-testid={`speed-${value}`}
+              disabled={!active}
+              onClick={() => dispatch({ type: 'setSpeed', speed: value })}
+              data-active={!paused && snapshot.speed === value}
               title={`Vitesse ×${value} (touche ${value})`}
             >
               ×{value}
             </button>
           ))}
-          <button type="button" onClick={restart} title="Redémarrer la journée">
-            Recommencer
+          <button
+            type="button"
+            data-testid="end-day"
+            disabled={!active}
+            onClick={() => dispatch({ type: 'endDay' })}
+            title="Fermer le cabinet et afficher le bilan"
+          >
+            Fermer la journée
+          </button>
+          <button type="button" data-testid="replay" onClick={replay} title="Rejouer la même graine">
+            Rejouer
           </button>
         </div>
       </header>
@@ -135,7 +153,15 @@ export function GameShell() {
         <div className="canvas-wrap">
           <CabinetCanvas snapshot={snapshot} selectedId={selectedId} onSelect={setSelectedId} />
         </div>
-        <SidePanel snapshot={snapshot} selected={selected} />
+        <SidePanel
+          snapshot={snapshot}
+          selected={selected}
+          error={error}
+          onSelect={setSelectedId}
+          onDispatch={dispatch}
+          onReplay={replay}
+          onNewSeed={newSeed}
+        />
       </main>
 
       <footer className="footer">
@@ -147,10 +173,12 @@ export function GameShell() {
           <span style={{ color: '#22c55e' }}>●</span> faible
         </span>
         <div className="spacer" />
-        <span>
-          {ended
-            ? 'Journée terminée — cliquez sur « Recommencer ».'
-            : 'Simulation mock (M1) · le moteur réel arrive en M2'}
+        <span data-testid="footer-status">
+          {snapshot.status === 'briefing'
+            ? 'Prêt à démarrer — lancez la journée depuis le briefing.'
+            : ended
+              ? 'Journée terminée — consultez le bilan et l’IPC.'
+              : `Moteur réel · graine ${snapshot.seed}${paused ? ' · en pause' : ''}`}
         </span>
       </footer>
     </div>

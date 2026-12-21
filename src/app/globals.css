@@ -349,3 +349,143 @@ button[data-active='true'] {
   font-size: 13px;
   line-height: 1.45;
 }
+
+/* ---------------------------------------------------------------- actions */
+
+.primary {
+  margin-top: 10px;
+  width: 100%;
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: #d1fae5;
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) {
+  background: #115e59;
+  border-color: var(--accent);
+}
+
+.result {
+  border-color: #166534;
+  background: linear-gradient(180deg, #10231a 0%, var(--panel) 70%);
+}
+
+.briefing {
+  border-color: #115e59;
+}
+
+.error {
+  border-color: #7f1d1d;
+  background: #250f0f;
+  color: #fca5a5;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.actions button {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.action-group {
+  margin-top: 10px;
+}
+
+.action-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ghost-danger {
+  margin-top: 10px;
+  width: 100%;
+  font-size: 12px;
+  color: #fca5a5;
+  border-color: #7f1d1d;
+}
+
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.queue-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 12px;
+}
+
+.queue-item[data-selected='true'] {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+
+.queue-rank {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.queue-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.queue-main small {
+  color: var(--muted);
+}
+
+.queue-priority {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.staff-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 12px;
+}
+
+.staff-row + .staff-row {
+  border-top: 1px solid #212a36;
+}
+
+.staff-row span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.staff-row small {
+  color: var(--muted);
+}
+
+.staff-row[data-available='false'] small {
+  color: var(--danger);
+}
+
+.staff-row .warn {
+  color: var(--warn);
+}
+
+.staff-row .bad {
+  color: var(--danger);
+}

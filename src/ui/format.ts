@@ -1,4 +1,10 @@
-import type { ScorePillar, Speed, TitleId } from '@/domain/contracts'
+import type {
+  PatientMotive,
+  ScorePillar,
+  Speed,
+  StaffRole,
+  TitleId,
+} from '@/domain/contracts'
 
 export function formatClock(minutesOfDay: number): string {
   const total = 8 * 60 + minutesOfDay
@@ -67,4 +73,24 @@ const MOTIVE_LABELS: Readonly<Record<string, string>> = {
 
 export function motiveLabel(motive: string): string {
   return MOTIVE_LABELS[motive] ?? motive
+}
+
+export const ROLE_LABELS: Readonly<Record<StaffRole, string>> = {
+  medecin_generaliste: 'Médecin généraliste',
+  specialiste: 'Spécialiste',
+  infirmier: 'Infirmier',
+  secretaire: 'Secrétaire',
+  technicien: 'Technicien',
+}
+
+/**
+ * Rôles autorisés par motif pour l'affectation manuelle.
+ * Doit rester aligné sur `DAY_CONFIG.allowedRoles` (src/domain/systems/day.config.ts).
+ */
+export const ELIGIBLE_ROLES: Readonly<Record<PatientMotive, readonly StaffRole[]>> = {
+  consultation: ['medecin_generaliste'],
+  suivi_chronique: ['medecin_generaliste'],
+  vaccination: ['infirmier', 'medecin_generaliste'],
+  examen: ['technicien'],
+  urgence_legere: ['medecin_generaliste'],
 }
