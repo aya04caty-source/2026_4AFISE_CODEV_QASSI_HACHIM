@@ -1,0 +1,92 @@
+1
+00:00:00,350 --> 00:00:05,163
+Clinique sous pression : un jeu sérieux
+de gestion d’une maison de santé.
+
+2
+00:00:05,163 --> 00:00:09,740
+Ici, aucun diagnostic médical :
+seulement des parcours à organiser.
+
+3
+00:00:10,750 --> 00:00:13,103
+Jour 1. Un médecin est en retard.
+
+4
+00:00:13,103 --> 00:00:20,509
+On met en pause, on sélectionne un patient dans la
+file et on l’affecte à un professionnel disponible.
+
+5
+00:00:20,509 --> 00:00:23,210
+En fin de journée, l’IPC est calculé.
+
+6
+00:00:24,183 --> 00:00:30,271
+La journée suivante, la trésorerie, la réputation,
+la fatigue et le matériel sont transmis.
+
+7
+00:00:30,271 --> 00:00:35,343
+Après rechargement de la page, la campagne
+reprend exactement au même point.
+
+8
+00:00:36,350 --> 00:00:40,323
+Jour 2 : une vague de grippe augmente l’afflux de patients.
+
+9
+00:00:40,323 --> 00:00:45,270
+On priorise, on affecte, et le bilan
+montre l’impact des choix sur l’IPC.
+
+10
+00:00:49,450 --> 00:00:51,508
+Jour 3 : l’ECG tombe en panne.
+
+11
+00:00:51,508 --> 00:00:56,910
+Le réparer coûte de l’argent et prend
+du temps : aucun levier n’est gratuit.
+
+12
+00:00:58,150 --> 00:01:03,595
+Plus tard, un contrôle surprise évalue
+l’attente, la saturation et les abandons.
+
+13
+00:01:03,595 --> 00:01:06,120
+Le bilan de la journée en tient compte.
+
+14
+00:01:08,150 --> 00:01:10,554
+Les journées 4 et 5 s’enchaînent.
+
+15
+00:01:10,554 --> 00:01:16,820
+À la fin de la campagne, le jeu affiche l’IPC
+moyen, les titres obtenus et la note finale.
+
+16
+00:01:17,850 --> 00:01:23,845
+Une campagne peut échouer : faillite, effondrement
+de l’équipe, scandale ou retrait d’agrément.
+
+17
+00:01:23,845 --> 00:01:28,540
+L’écran explique la cause, et le rejeu
+relance la journée avec la même graine.
+
+18
+00:01:29,550 --> 00:01:36,350
+Le jeu se lance avec Docker Compose, sans backend :
+la simulation tourne entièrement dans le navigateur.
+
+19
+00:01:37,350 --> 00:01:41,083
+Clinique sous pression ne pose aucun diagnostic médical.
+
+20
+00:01:41,083 --> 00:01:48,700
+Il fait éprouver les tensions permanentes entre accès,
+qualité, satisfaction, viabilité et bien-être du personnel.
