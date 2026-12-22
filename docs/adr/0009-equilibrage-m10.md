@@ -1,6 +1,6 @@
 # ADR-0009 — Équilibrage M10 : harnais batch, KPI honnêtes et arbitrage chiffré
 
-- **Statut** : proposé (revue croisée M10)
+- **Statut** : accepté (vérification M10 — PR #44 et #42)
 - **Date** : 2026-12-22
 - **Décideurs** : QASSI, HACHIM
 
