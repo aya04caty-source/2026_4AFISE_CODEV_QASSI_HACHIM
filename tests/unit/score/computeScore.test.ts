@@ -111,6 +111,27 @@ describe('calcul de l’IPC — M6', () => {
     expect(score.title).toBe('journee_noire')
   })
 
+  it('ne récompense pas l’inaction : qualité nulle sans consultation (M10)', () => {
+    const score = computeScore({
+      patientsSeen: 0,
+      patientsWaiting: 0,
+      patientsAbandoned: 30,
+      avgWaitMinutes: 95,
+      avgConsultMinutes: 0,
+      satisfaction: 0,
+      errorRate: 0,
+      cash: 1_000_000,
+      dayResult: 0,
+      staffFatigue: 2,
+      occupancy: 0,
+    })
+
+    expect(score.pillars.qualite.value).toBe(0)
+    expect(score.pillars.acces.value).toBe(0)
+    expect(score.pillars.satisfaction.value).toBe(0)
+    expect(score.total).toBeLessThan(20)
+  })
+
   it('expose le détail des piliers et les métriques de titre', () => {
     const score = computeScore({ ...PERFECT_KPIS, occupancy: 1 })
 

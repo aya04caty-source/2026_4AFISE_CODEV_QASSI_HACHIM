@@ -28,7 +28,8 @@ J4/J5 doivent tirer des combinaisons reproductibles.
      la capacité est un invariant).
    - *Panne ECG* : `ecg-1` passe non opérationnel avec remise en service automatique à
      `startTick + 240 min` ; les patients dont l'équipement requis est l'ECG ne peuvent pas être
-     affectés. « Réparer » coûte 50 € et ramène la remise en service à 30 min ; une réparation
+     affectés. « Réparer » coûte 200 € (recalibré par l’ADR-0009) et ramène la remise en service à
+     30 min ; une réparation
      déjà au moins aussi rapide est refusée.
    - *Médecin en retard* : Dr Martin indisponible 90 min au démarrage.
    - *Contrôle surprise* : évalue rétroactivement le journal filtré sur les 4 h précédentes,

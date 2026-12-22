@@ -174,10 +174,11 @@ export function computeKpis(totals: KpiTotals): KpiView {
 
   const avgWaitMinutes = departed > 0 ? counters.waitMinutes / departed : 0
   const avgConsultMinutes = counters.seen > 0 ? totals.consultMinutes / counters.seen : 0
+  // M10 : un patient qui quitte sans consultation compte comme un échantillon
+  // de satisfaction à 0. Sans cela, l'inaction obtenait une satisfaction de 100.
+  const satisfactionSamples = totals.satisfactionSamples + counters.abandoned
   const satisfaction =
-    totals.satisfactionSamples > 0
-      ? totals.satisfactionSum / totals.satisfactionSamples
-      : 100
+    satisfactionSamples > 0 ? totals.satisfactionSum / satisfactionSamples : 100
   const errorRate = counters.seen > 0 ? totals.errors / counters.seen : 0
   const staffFatigue =
     totals.staffCount > 0 ? totals.staffFatigueSum / totals.staffCount : 0

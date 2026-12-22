@@ -158,14 +158,16 @@ export const DAY_CONFIG: DayConfig = {
   },
   fatigue: {
     idlePerMinute: 0.005,
-    busyPerMinute: 0.06,
+    busyPerMinute: 0.063,
   },
   reschedule: {
     reputationLoss: 2,
   },
-  repairCost: 5000,
+  // M10 : les leviers payants pèsent désormais sur la viabilité (PRD §5,
+  // domain-model §7 : « aucun levier n'est gratuit »).
+  repairCost: 20_000,
   repairDelayMinutes: 30,
-  backupCost: 15000,
+  backupCost: 50_000,
   backup: {
     competence: 60,
     speed: 60,
