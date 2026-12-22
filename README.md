@@ -66,19 +66,35 @@ Les cinq titres se collectionnent au fil de la campagne.
 
 ## Démarrage
 
+Prérequis : Node.js 22 (ou Docker pour la livraison).
+
 ```bash
 npm install
 npm run dev          # http://localhost:3000
 ```
 
+### Vérifications
+
 ```bash
+npm run lint
+npm run typecheck
 npm run test         # tests du domaine
 npm run build        # build de production
-docker compose up --build
+npm run test:e2e     # parcours Playwright
 ```
 
-> Le squelette applicatif est mis en place au milestone **M1**. À ce stade, le dépôt contient le cadrage,
-> le modèle de domaine et les contrats.
+La CI GitHub Actions (`.github/workflows/ci.yml`) rejoue ces vérifications, les parcours Playwright et le
+démarrage Docker sur chaque PR vers `develop` ou `main`.
+
+### Livraison Docker
+
+```bash
+docker compose up --build   # http://localhost:3000
+docker compose down         # arrêter la stack
+```
+
+L'image de production est une sortie Next.js `standalone`, exécutée par un utilisateur non-root (UID 1001).
+Aucune variable d'environnement ni secret n'est requis.
 
 ## Structure
 
@@ -88,11 +104,21 @@ docker compose up --build
 ├── docs/
 │   ├── prd.md                spécification produit : règles, score, événements, titres
 │   ├── domain-model.md       entités, processus, contraintes, leviers
-│   └── adr/                  décisions d'architecture
+│   ├── adr/                  décisions d'architecture
+│   └── prompts/              prompts structurés archivés
 ├── src/
-│   └── domain/contracts/     contrat partagé moteur ↔ interface
-├── rapport/                  rapport de projet (PDF)
-└── .github/                  CODEOWNERS, modèles de PR et d'issue
+│   ├── domain/               modèle métier pur (contrat dans domain/contracts)
+│   ├── engine/               boucle, store Zustand, persistance
+│   ├── ui/                   Canvas, HUD, écrans
+│   └── app/                  routes Next.js
+├── tests/unit/               tests du domaine
+├── e2e/                      parcours Playwright
+├── Dockerfile                image de production standalone
+├── docker-compose.yml        démarrage en une commande
+├── .github/
+│   ├── CODEOWNERS            propriété du code
+│   └── workflows/ci.yml      lint, types, tests, build, e2e, Docker
+└── rapport/                  rapport de projet (PDF, M10)
 ```
 
 | Couche | Responsable | Règle |
@@ -106,6 +132,7 @@ docker compose up --build
 - [`docs/prd.md`](docs/prd.md) — règles du jeu, système de score, événements
 - [`docs/domain-model.md`](docs/domain-model.md) — le domaine simulé
 - [`docs/adr/`](docs/adr/) — décisions et justifications
+- [`docs/prompts/`](docs/prompts/) — prompts structurés et vérifications consignées
 
 ## Équipe
 

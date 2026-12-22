@@ -3,6 +3,10 @@ node_modules
 .git
 .github
 coverage
+test-results
+playwright-report
+blob-report
+*.tsbuildinfo
 *.log
 .env*
 README.md
