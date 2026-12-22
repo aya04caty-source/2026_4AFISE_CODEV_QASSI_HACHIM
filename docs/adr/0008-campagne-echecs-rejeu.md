@@ -1,6 +1,6 @@
 # ADR-0008 — Campagne de cinq journées, échecs, rejeu et sauvegarde locale
 
-- **Statut** : proposé (revue croisée M9)
+- **Statut** : accepté (vérification M10 — PR #42)
 - **Date** : 2026-12-21
 - **Décideurs** : QASSI, HACHIM
 

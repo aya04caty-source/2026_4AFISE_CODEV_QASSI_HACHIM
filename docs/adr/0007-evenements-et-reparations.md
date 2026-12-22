@@ -1,6 +1,6 @@
 # ADR-0007 — Événements horodatés et réparations payantes
 
-- **Statut** : proposé (revue croisée M8)
+- **Statut** : accepté (vérification M10 — PR #42)
 - **Date** : 2026-12-21
 - **Décideurs** : QASSI, HACHIM
 
