@@ -1,5 +1,6 @@
 import type {
   Action,
+  Centimes,
   DayStatus,
   EquipmentId,
   EventId,
@@ -146,6 +147,8 @@ export interface DayState {
   readonly pendingEvents: readonly ScheduledEvent[]
   /** Attente maximale observée depuis l'ouverture (source du contrôle surprise). */
   readonly peakWaitMinutes: Minutes
+  /** Contrôles surprise échoués pendant la journée (source de l'échec d'agrément). */
+  readonly majorNonConformities: number
   readonly kpiTotals: KpiTotals
   readonly reputation: number
   readonly log: readonly LogEntry[]
@@ -160,9 +163,29 @@ interface Runtime {
   readonly events: Random
 }
 
+export interface CarriedEquipmentState {
+  readonly id: EquipmentId
+  readonly operational: boolean
+  /** Tick de remise en service dans la nouvelle journée, si elle démarre en panne. */
+  readonly repairEndsAtTick?: Tick
+}
+
+/** État persistant transmis d'une journée à la suivante (M9). */
+export interface DayCarryOver {
+  readonly cash: Centimes
+  readonly reputation: number
+  readonly staffFatigue: Readonly<Record<StaffId, number>>
+  readonly absentStaffIds: readonly StaffId[]
+  readonly equipment: readonly CarriedEquipmentState[]
+}
+
 export interface CreateDayOptions {
   readonly day?: number
   readonly config?: DayConfig
+  /** Graine des flux PRNG de la journée, distincte de la graine affichée si besoin. */
+  readonly streamSeed?: Seed
+  /** Transmission d'état depuis la journée précédente. */
+  readonly carry?: DayCarryOver
 }
 
 function round1(value: number): number {
@@ -224,32 +247,49 @@ export function createDay(seed: Seed, options: CreateDayOptions = {}): DayState 
     throw new RangeError(`Numéro de journée invalide : ${day}`)
   }
 
+  const streamSeed = options.streamSeed ?? seed
+  if (!Number.isInteger(streamSeed)) {
+    throw new RangeError(`La graine de flux doit être un entier 32 bits, reçu ${streamSeed}`)
+  }
+  const carry = options.carry
+  const absentStaffIds = new Set(carry?.absentStaffIds ?? [])
+
   const ids = createIds()
-  const arrivals = createRandom(seed).fork('arrivals')
-  const quality = createRandom(seed).fork('quality')
-  const events = createRandom(seed).fork('events')
+  const arrivals = createRandom(streamSeed).fork('arrivals')
+  const quality = createRandom(streamSeed).fork('quality')
+  const events = createRandom(streamSeed).fork('events')
   const pendingEvents = scheduleDayEvents(day, events, config.events)
 
-  const staff = config.staff.map((member) =>
-    createStaff({
-      id: member.id,
-      name: member.name,
-      role: member.role,
-      competence: member.competence,
-      speed: member.speed,
-      shiftEndsAt: member.shiftEndsAt,
-    }),
-  )
+  const staff = config.staff
+    .filter((member) => !absentStaffIds.has(member.id))
+    .map((member) =>
+      createStaff({
+        id: member.id,
+        name: member.name,
+        role: member.role,
+        competence: member.competence,
+        speed: member.speed,
+        fatigue: carry?.staffFatigue[member.id] ?? 0,
+        shiftEndsAt: member.shiftEndsAt,
+      }),
+    )
   const rooms = config.rooms.map((room) =>
     room.capacity === undefined
       ? createRoom({ id: room.id, kind: room.kind })
       : createRoom({ id: room.id, kind: room.kind, capacity: room.capacity }),
   )
-  const equipment = config.equipment.map((item) =>
-    createEquipment({ id: item.id, kind: item.kind, roomId: item.roomId }),
-  )
+  const equipment = config.equipment.map((item) => {
+    const created = createEquipment({ id: item.id, kind: item.kind, roomId: item.roomId })
+    const carried = carry?.equipment.find((entry) => entry.id === item.id)
+    if (carried === undefined || carried.operational) return created
+    const repairTicks =
+      carried.repairEndsAtTick !== undefined && carried.repairEndsAtTick > 0
+        ? carried.repairEndsAtTick
+        : config.repairDelayMinutes
+    return breakEquipment(created, repairTicks, 0)
+  })
 
-  const kpiTotals = setKpiFinances(EMPTY_KPI_TOTALS, config.initialCash, 0)
+  const kpiTotals = setKpiFinances(EMPTY_KPI_TOTALS, carry?.cash ?? config.initialCash, 0)
 
   return {
     tick: 0,
@@ -268,8 +308,9 @@ export function createDay(seed: Seed, options: CreateDayOptions = {}): DayState 
     activeEvents: [],
     pendingEvents,
     peakWaitMinutes: 0,
+    majorNonConformities: 0,
     kpiTotals,
-    reputation: config.reputation,
+    reputation: carry?.reputation ?? config.reputation,
     log: [
       {
         tick: 0,
@@ -382,7 +423,18 @@ function activateEvent(
       if (staffId === undefined) {
         throw new InvariantError("L'événement médecin en retard exige un professionnel.")
       }
-      const member = next.staff.find((item) => item.id === staffId)
+      // En campagne, le professionnel ciblé peut avoir démissionné : un collègue
+      // du même rôle prend le relais pour que l'événement reste jouable.
+      const member =
+        next.staff.find((item) => item.id === staffId) ??
+        (definition.staffRole === undefined
+          ? undefined
+          : next.staff.find(
+              (item) =>
+                item.role === definition.staffRole &&
+                item.available &&
+                item.currentPatientId === undefined,
+            ))
       if (member === undefined) {
         throw new InvariantError(`Professionnel introuvable pour l'événement : ${staffId}`)
       }
@@ -416,7 +468,12 @@ function activateEvent(
       )
       const reputation = clamp(next.reputation + result.reputationDelta, 0, 100)
       const deltaLabel = `${result.reputationDelta > 0 ? '+' : ''}${result.reputationDelta}`
-      next = { ...next, reputation }
+      next = {
+        ...next,
+        reputation,
+        majorNonConformities:
+          next.majorNonConformities + (result.passed ? 0 : 1),
+      }
       event = {
         ...event,
         description: `${definition.description} Conformité : ${Math.round(result.compliance)}/100 — réputation ${deltaLabel}.`,
@@ -1304,6 +1361,13 @@ export function applyDayAction(
         ],
         ...runtimeSnapshot(runtime),
       }
+    }
+
+    case 'nextDay':
+    case 'replayDay': {
+      throw new InvariantError(
+        'Le cycle de la campagne (journée suivante ou rejeu) relève de la campagne, pas de la journée isolée.',
+      )
     }
 
     default: {

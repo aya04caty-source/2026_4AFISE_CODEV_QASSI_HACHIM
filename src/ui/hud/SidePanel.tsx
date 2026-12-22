@@ -4,6 +4,7 @@ import type { Action, PatientView, Snapshot } from '@/domain/contracts'
 import {
   ELIGIBLE_ROLES,
   EQUIPMENT_LABELS,
+  FAILURE_LABELS,
   PILLAR_LABELS,
   PILLAR_ORDER,
   PHASE_LABELS,
@@ -52,8 +53,17 @@ export function SidePanel({
   onNewSeed,
   onSelectDay,
 }: SidePanelProps) {
-  const { score, kpis, activeEvents } = snapshot
+  const { score, kpis, activeEvents, campaign } = snapshot
   const active = snapshot.status === 'running' || snapshot.status === 'paused'
+  const campaignFailed = campaign?.status === 'failed'
+  const campaignCompleted = campaign?.status === 'completed'
+  const campaignReplaying = campaign?.replaying === true
+  const earnedTitles =
+    campaign === undefined
+      ? []
+      : [...new Set(campaign.history.map((item) => item.title))].map(
+          (title) => TITLE_LABELS[title],
+        )
   const patientById = new Map(snapshot.patients.map((patient) => [patient.id, patient]))
   const eligibleStaff =
     selected === null
@@ -70,8 +80,24 @@ export function SidePanel({
             Des événements (vague de grippe, panne d’équipement, médecin en retard, contrôle
             surprise, patient mystère) peuvent perturber la journée : adaptez-vous.
           </p>
+          {campaign ? (
+            <p className="muted" data-testid="campaign-briefing">
+              Campagne {campaign.day}/{campaign.dayCount} · {campaign.history.length} journée(s)
+              enregistrée(s)
+              {campaign.history.length > 0
+                ? ` · trésorerie ${formatEuros(campaign.cash)} · réputation ${Math.round(campaign.reputation)} · fatigue et matériel transmis`
+                : ''}
+              .
+            </p>
+          ) : null}
+          {campaignReplaying ? (
+            <p className="muted" data-testid="campaign-replay-notice">
+              Rejeu libre de la journée {snapshot.day} : seule la première réussite compte pour la
+              campagne, ce résultat ne modifiera ni l’historique ni la note finale.
+            </p>
+          ) : null}
           <div className="action-group">
-            <span className="action-label">Journée de démonstration</span>
+            <span className="action-label">Démo libre (repartir d’une journée)</span>
             <div className="actions">
               {CAMPAIGN_DAYS.map((day) => (
                 <button
@@ -99,7 +125,21 @@ export function SidePanel({
 
       {snapshot.status === 'ended' ? (
         <section className="card result" data-testid="day-result">
-          <h2>Résultat de la journée</h2>
+          <h2>
+            {campaignFailed
+              ? 'Échec de la campagne'
+              : campaignReplaying
+                ? 'Rejeu libre (hors campagne)'
+                : campaignCompleted
+                  ? 'Bilan de campagne'
+                  : 'Résultat de la journée'}
+          </h2>
+          {campaignFailed && campaign?.failure !== undefined ? (
+            <div className="campaign-failure" data-testid="campaign-failure">
+              <strong>{FAILURE_LABELS[campaign.failure.kind]}</strong>
+              <p>{campaign.failure.explanation}</p>
+            </div>
+          ) : null}
           <div className="score-total">
             <strong data-testid="final-ipc">{Math.round(score.total)}</strong>
             <span className="grade" data-grade={score.grade}>
@@ -120,22 +160,72 @@ export function SidePanel({
             <span>Recettes</span>
             <strong>{formatEuros(kpis.cash)}</strong>
           </div>
+          {campaignCompleted && !campaignReplaying && campaign ? (
+            <div className="campaign-summary" data-testid="campaign-summary">
+              <div className="kpi">
+                <span>IPC moyen</span>
+                <strong data-testid="campaign-average">
+                  {campaign.averageScore ?? 0}
+                </strong>
+              </div>
+              <div className="kpi">
+                <span>Bonus progression</span>
+                <strong data-testid="campaign-bonus">
+                  +{campaign.progressionBonus}
+                </strong>
+              </div>
+              <div className="kpi">
+                <span>Note finale</span>
+                <strong data-testid="campaign-final">{campaign.finalScore ?? 0}</strong>
+              </div>
+              {earnedTitles.length > 0 ? (
+                <p className="muted" data-testid="campaign-titles">
+                  Titres obtenus ({earnedTitles.length}) : {earnedTitles.join(' · ')}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {campaign !== undefined && campaign.history.length > 0 ? (
+            <p className="muted" data-testid="campaign-history">
+              {campaign.history
+                .map(
+                  (item) =>
+                    `J${item.day} : ${Math.round(item.ipc)} (${TITLE_LABELS[item.title]})`,
+                )
+                .join(' · ')}
+            </p>
+          ) : null}
           <div className="actions">
             <button type="button" data-testid="replay-day" onClick={onReplay}>
               Rejouer (même graine)
             </button>
             <button type="button" data-testid="new-seed" onClick={onNewSeed}>
-              Nouvelle graine
+              Nouvelle campagne
             </button>
-            {snapshot.day < CAMPAIGN_DAYS.length ? (
-              <button
-                type="button"
-                data-testid="next-day"
-                onClick={() => onSelectDay(snapshot.day + 1)}
-              >
-                Journée suivante
-              </button>
-            ) : null}
+            {campaign === undefined
+              ? snapshot.day < CAMPAIGN_DAYS.length
+                ? (
+                    <button
+                      type="button"
+                      data-testid="next-day"
+                      onClick={() => onSelectDay(snapshot.day + 1)}
+                    >
+                      Journée suivante
+                    </button>
+                  )
+                : null
+              : campaign.status === 'in_progress' &&
+                  campaign.day < campaign.dayCount
+                ? (
+                    <button
+                      type="button"
+                      data-testid="next-day"
+                      onClick={() => onDispatch({ type: 'nextDay' })}
+                    >
+                      Journée suivante
+                    </button>
+                  )
+                : null}
           </div>
         </section>
       ) : null}
@@ -203,6 +293,12 @@ export function SidePanel({
           <span>Recettes</span>
           <strong data-testid="kpi-cash">{formatEuros(kpis.cash)}</strong>
         </div>
+        {campaign ? (
+          <div className="kpi">
+            <span>Réputation</span>
+            <strong>{Math.round(campaign.reputation)}</strong>
+          </div>
+        ) : null}
       </section>
 
       {activeEvents.length > 0 ? (

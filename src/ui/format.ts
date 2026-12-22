@@ -1,4 +1,5 @@
 import type {
+  CampaignFailureKind,
   EquipmentKind,
   PatientMotive,
   ScorePillar,
@@ -80,6 +81,13 @@ export const EQUIPMENT_LABELS: Readonly<Record<EquipmentKind, string>> = {
   ecg: 'ECG',
   echo: 'Échographe',
   analyseur_biologie: 'Analyseur biologique',
+}
+
+export const FAILURE_LABELS: Readonly<Record<CampaignFailureKind, string>> = {
+  faillite: 'Faillite',
+  effondrement_equipe: "Effondrement de l'équipe",
+  scandale: 'Scandale',
+  retrait_agrement: "Retrait d'agrément",
 }
 
 export const ROLE_LABELS: Readonly<Record<StaffRole, string>> = {

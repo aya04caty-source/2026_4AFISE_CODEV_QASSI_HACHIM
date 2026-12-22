@@ -26,6 +26,11 @@ export function GameShell() {
     gameEngine.dispatch(action)
   }, [])
 
+  // Restaure la campagne sauvegardée après le montage (évite tout écart d'hydratation).
+  useEffect(() => {
+    gameEngine.restoreSaved()
+  }, [])
+
   // Boucle à pas fixe : la simulation ne dépend jamais de la durée d'une frame.
   useEffect(() => {
     let frame = 0
@@ -86,13 +91,13 @@ export function GameShell() {
 
   const replay = useCallback(() => {
     setSelectedId(null)
-    gameEngine.reset({ seed: snapshot.seed, day: snapshot.day })
-  }, [snapshot.day, snapshot.seed])
+    gameEngine.dispatch({ type: 'replayDay' })
+  }, [])
 
   const newSeed = useCallback(() => {
     setSelectedId(null)
-    gameEngine.reset({ seed: snapshot.seed + 1, day: snapshot.day })
-  }, [snapshot.day, snapshot.seed])
+    gameEngine.reset({ seed: snapshot.seed + 1, day: 1 })
+  }, [snapshot.seed])
 
   const selectDay = useCallback(
     (day: number) => {
@@ -184,9 +189,17 @@ export function GameShell() {
         <div className="spacer" />
         <span data-testid="footer-status">
           {snapshot.status === 'briefing'
-            ? 'Prêt à démarrer — lancez la journée depuis le briefing.'
+            ? snapshot.campaign?.replaying
+              ? 'Rejeu libre — le résultat ne comptera pas pour la campagne.'
+              : 'Prêt à démarrer — lancez la journée depuis le briefing.'
             : ended
-              ? 'Journée terminée — consultez le bilan et l’IPC.'
+              ? snapshot.campaign?.replaying
+                ? 'Rejeu libre terminé — la première réussite de la journée reste celle qui compte.'
+                : snapshot.campaign?.status === 'failed'
+                  ? 'Campagne échouée — consultez l’explication et rejouez la journée.'
+                  : snapshot.campaign?.status === 'completed'
+                    ? 'Campagne terminée — consultez la note finale.'
+                    : 'Journée terminée — consultez le bilan et l’IPC.'
               : `Moteur réel · graine ${snapshot.seed}${paused ? ' · en pause' : ''}`}
         </span>
       </footer>

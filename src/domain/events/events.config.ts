@@ -6,6 +6,7 @@ import type {
   PatientMotive,
   Priority,
   StaffId,
+  StaffRole,
   Tick,
 } from '@/domain/contracts'
 
@@ -31,6 +32,8 @@ export interface EventDefinition {
   readonly durationMinutes: Minutes
   /** Professionnel neutralisé, le cas échéant. */
   readonly staffId?: StaffId
+  /** Rôle de repli si le professionnel ciblé a quitté l'équipe (campagne). */
+  readonly staffRole?: StaffRole
   /** Équipement ciblé, le cas échéant. */
   readonly equipmentId?: EquipmentId
 }
@@ -112,6 +115,7 @@ export const EVENTS_CONFIG: EventsConfig = {
       startTick: 0,
       durationMinutes: 90,
       staffId: 'dr-1',
+      staffRole: 'medecin_generaliste',
     },
     controle_ars: {
       kind: 'controle_ars',
