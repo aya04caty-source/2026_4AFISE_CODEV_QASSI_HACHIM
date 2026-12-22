@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Clinique sous pression — Rapport de projet M10</title>
+<style>
+  @page { size: A4; margin: 13mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 9.3pt;
+    line-height: 1.36;
+    color: #1e293b;
+    margin: 0;
+  }
+  h1 { font-size: 21pt; margin: 0 0 2mm; color: #0f766e; letter-spacing: -0.01em; }
+  h2 {
+    font-size: 11.5pt;
+    margin: 4.2mm 0 1.4mm;
+    color: #0f766e;
+    border-bottom: 1.2px solid #99f6e4;
+    padding-bottom: 0.6mm;
+  }
+  h3 { font-size: 9.8pt; margin: 2.4mm 0 0.8mm; color: #334155; }
+  p { margin: 0 0 1.6mm; text-align: justify; }
+  ul { margin: 0 0 1.6mm; padding-left: 4.6mm; }
+  li { margin-bottom: 0.55mm; }
+  .subtitle { font-size: 10.2pt; color: #475569; margin-bottom: 1.2mm; }
+  .meta { font-size: 8.4pt; color: #64748b; border-bottom: 2px solid #0f766e; padding-bottom: 2mm; margin-bottom: 1mm; }
+  .lead { background: #f0fdfa; border-left: 3px solid #0f766e; padding: 1.8mm 2.4mm; margin: 2mm 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1.2mm 0 2mm; font-size: 8.4pt; }
+  th, td { border: 0.6px solid #cbd5e1; padding: 1.1mm 1.5mm; vertical-align: top; }
+  th { background: #ccfbf1; color: #115e59; text-align: left; font-weight: 600; }
+  td.num, th.num { text-align: right; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; background: #f1f5f9; padding: 0 0.7mm; border-radius: 1px; }
+  .small { font-size: 8.1pt; color: #475569; }
+  .tag { display: inline-block; background: #0f766e; color: #fff; border-radius: 3px; padding: 0.3mm 1.6mm; font-size: 8pt; margin-right: 1mm; }
+  .callout { border: 0.8px solid #f59e0b; background: #fffbeb; padding: 1.8mm 2.4mm; margin: 1.6mm 0; }
+  .refs { font-size: 7.9pt; color: #475569; }
+  .refs li { margin-bottom: 0.3mm; }
+  .page-break { break-before: page; }
+  .keep { break-inside: avoid; }
+  strong { color: #0f172a; }
+</style>
+</head>
+<body>
+
+<h1>Clinique sous pression</h1>
+<p class="subtitle">Jeu sérieux de simulation et de gestion d’une maison de santé pluriprofessionnelle</p>
+<p class="meta">Projet 4AFISE — Human-AI Co-development · Équipe QASSI &amp; HACHIM · Rendu 28 décembre 2026 · Rapport M10</p>
+
+<div class="lead">
+  <strong>À retenir.</strong> Le jeu fait éprouver la tension entre accès aux soins, qualité, satisfaction,
+  viabilité économique et bien-être du personnel. Il simule des <strong>parcours et arbitrages
+  organisationnels</strong> : <strong>il ne pose aucun diagnostic</strong>, ne prescrit rien et n’utilise
+  aucune donnée de santé réelle.
+</div>
+
+<h2>1. Sujet, périmètre et concept</h2>
+<p>
+  <em>Clinique sous pression</em> place le joueur à la tête d’une maison de santé française. Une partie
+  couvre une journée de 8 h (1 tick = 1 minute) ; une campagne relie cinq journées (lundi → vendredi) au
+  cours desquelles trésorerie, fatigue, matériel et réputation se transmettent. Le joueur affecte les
+  patients aux professionnels et aux salles, priorise la file, ouvre des salles, répare les équipements ou
+  appelle un renfort. Chaque levier a un coût différé : accélérer augmente l’attente et la fatigue, garder
+  des créneaux tampons réduit le débit.
+</p>
+<div class="grid">
+  <div>
+    <h3>Les cinq piliers de l’IPC</h3>
+    <table>
+      <tr><th>Pilier</th><th class="num">Poids</th><th>Mesure principale</th></tr>
+      <tr><td>Accès</td><td class="num">20 %</td><td>attente, abandons</td></tr>
+      <tr><td>Qualité</td><td class="num">25 %</td><td>erreurs évitables, suivis</td></tr>
+      <tr><td>Satisfaction</td><td class="num">20 %</td><td>attente, durée, continuité</td></tr>
+      <tr><td>Viabilité</td><td class="num">20 %</td><td>marge, trésorerie</td></tr>
+      <tr><td>Bien-être</td><td class="num">15 %</td><td>charge, fatigue, démissions</td></tr>
+    </table>
+  </div>
+  <div>
+    <h3>Événements, titres et échecs</h3>
+    <p class="small">
+      Cinq événements horodatés modifient l’état simulé (vague de grippe, panne ECG, médecin en retard,
+      contrôle surprise, patient mystère) et se combinent lors des journées J4–J5. Chaque journée reçoit un
+      titre (Chef d’orchestre, As de l’imprévu, Champion des patients, Gardien de l’équipe, Gestionnaire
+      prudent) ou <em>Journée noire</em> si l’IPC &lt; 40. Quatre états d’échec arrêtent la campagne avec une
+      explication et un rejeu : faillite, effondrement d’équipe, scandale, retrait d’agrément.
+    </p>
+  </div>
+</div>
+<p>
+  La note finale de campagne est la moyenne des IPC journaliers réussis, plus un bonus de progression de
+  0 à +5 points. Une pénalité de négligence (×0,8 si un pilier &lt; 30, ×0,6 s’il est &lt; 15) empêche de
+  sacrifier un pilier pour maximiser les autres. Le PRNG seedé rend chaque partie reproductible : même
+  graine et même séquence d’actions donnent le même état final.
+</p>
+
+<h2>2. Architecture et démarche de co-développement</h2>
+<p>
+  L’application est 100 % cliente, sans backend ni base de données. La règle de dépendance est unique :
+  <code>src/app/</code> et <code>src/ui/</code> (React + Canvas 2D) ne lisent que des <code>Snapshot</code>
+  et n’émettent que des <code>Action</code> ; <code>src/engine/</code> porte la boucle à pas fixe, le store
+  Zustand et la persistance <code>localStorage</code> ; <code>src/domain/</code> est un module TypeScript pur,
+  déterministe, sans React, DOM, réseau, <code>Math.random()</code> ni horloge système. Le seul point de
+  contact est le contrat gelé <code>src/domain/contracts/index.ts</code>, enrichi par ajouts uniquement.
+</p>
+<table>
+  <tr><th>Couche</th><th>Responsable</th><th>Contenu</th></tr>
+  <tr><td><code>src/domain/</code>, <code>src/engine/</code>, <code>tests/unit/</code></td><td>HACHIM</td><td>PRNG, entités, file, consultation, score, événements, campagne, harnais d’équilibrage, store, persistance</td></tr>
+  <tr><td><code>src/ui/</code>, <code>src/app/</code>, <code>e2e/</code>, Docker, CI</td><td>QASSI</td><td>Canvas, HUD, écrans, parcours Playwright, image standalone, workflow GitHub Actions</td></tr>
+</table>
+<p>
+  Le co-développement humain–IA repose sur des règles explicites : une branche courte par milestone et par
+  propriétaire, des PR de moins de 400 lignes vers <code>develop</code>, une revue croisée obligatoire avant
+  squash merge, des fichiers protégés (<code>package.json</code>, contrat, configurations, store), un prompt
+  structuré archivé par tâche dans <code>docs/prompts/</code>, une décision structurante par ADR
+  (10 ADR de M0 à M10), et <strong>aucune sortie d’IA acceptée sans vérification</strong> (tests, exécution,
+  inspection ou revue humaine). Les règles d’architecture sont outillées par ESLint et par la CI.
+</p>
+
+<h2 class="page-break">3. Vérifications et résultats d’équilibrage M10</h2>
+<div class="grid">
+  <div>
+    <h3>Vérifications automatisées</h3>
+    <ul>
+      <li><code>npm run lint</code> et <code>npm run typecheck</code> : OK.</li>
+      <li><code>npm run test</code> : <strong>260 tests / 21 fichiers</strong> (domaine, déterminisme, score, campagne, harnais).</li>
+      <li><code>npm run test:e2e</code> : <strong>4 parcours Playwright</strong> (journée M7, panne ECG J3 + réparation, campagne J1→J2 + rechargement, rejeu libre).</li>
+      <li><code>npm run build</code> : build Next.js production OK (route <code>/</code> 24,6 kB, First Load JS 127 kB).</li>
+      <li><code>docker compose up --build -d --wait</code> : conteneur <code>healthy</code>, HTTP 200, utilisateur non-root <code>nextjs</code> (UID 1001), persistance <code>localStorage</code> après rechargement.</li>
+      <li>CI GitHub Actions : 3 jobs sans secret (<code>quality</code>, <code>e2e</code>, <code>docker</code>).</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Harnais d’équilibrage</h3>
+    <p class="small">
+      <code>npm run balance</code> exécute un simulateur batch headless et déterministe sur
+      <strong>20 graines × 3 stratégies</strong> et la campagne complète J1→J5, puis produit
+      <code>docs/balance/resultats-m10.csv</code> (300 lignes) et <code>docs/balance/synthese-m10.md</code>.
+      Deux exécutions successives sont identiques au SHA-256 près.
+    </p>
+    <ul class="small">
+      <li><strong>Passive</strong> : ne fait rien.</li>
+      <li><strong>Active</strong> : affecte et priorise sans dépenser.</li>
+      <li><strong>Prudente</strong> : ajoute rotation (fatigue &lt; 65), réparations et renforts si file ≥ 5.</li>
+    </ul>
+  </div>
+</div>
+
+<table class="keep">
+  <tr>
+    <th>Stratégie</th><th class="num">Terminées</th><th class="num">Échecs</th>
+    <th class="num">IPC moy.</th><th class="num">Accès</th><th class="num">Qualité</th>
+    <th class="num">Satisf.</th><th class="num">Viabilité</th><th class="num">Bien-être</th>
+  </tr>
+  <tr><td>Passive</td><td class="num">15/20</td><td class="num">5 retraits d’agrément</td><td class="num">16,6</td><td class="num">0,0</td><td class="num">0,0</td><td class="num">0,0</td><td class="num">65,0</td><td class="num">97,6</td></tr>
+  <tr><td>Active</td><td class="num">18/20</td><td class="num">2 effondrements d’équipe</td><td class="num">82,8</td><td class="num">85,1</td><td class="num">74,8</td><td class="num">84,0</td><td class="num"><strong>87,3</strong></td><td class="num">90,2</td></tr>
+  <tr><td>Prudente</td><td class="num">19/20</td><td class="num">1 retrait d’agrément</td><td class="num"><strong>83,7</strong></td><td class="num"><strong>88,7</strong></td><td class="num"><strong>76,4</strong></td><td class="num"><strong>86,0</strong></td><td class="num">80,1</td><td class="num">93,1</td></tr>
+</table>
+<p class="small">
+  <strong>Lecture PRD §11.2–11.3.</strong> La passive est clairement perdante (écart de 66 points d’IPC,
+  0 patient vu, 35,3 abandons/jour, 3 piliers à 0). Aucune stratégie ne domine sur les cinq piliers :
+  la prudente mène Accès, Qualité et Satisfaction ; l’active mène la Viabilité ; la passive mène le
+  Bien-être (elle ne fatigue personne). Aucune stratégie n’est en tête sur toutes les journées :
+  J1 Active/Prudente, J2 Active, J3–J5 Prudente.
+</p>
+
+<h2>4. Difficultés rencontrées et corrections</h2>
+<ul>
+  <li><strong>KPI qui récompensaient l’inaction.</strong> La passive obtenait qualité 100 (0 erreur sur 0
+    consultation) et satisfaction 100 (aucun échantillon), soit 43,6 d’IPC sans voir un patient. Corrigé
+    dans le domaine : un abandon compte comme un échantillon de satisfaction à 0 et la qualité vaut 0
+    sans consultation.</li>
+  <li><strong>Leviers payants devenus gratuits.</strong> Les paliers de viabilité (marge ≥ 1 000 000 c,
+    trésorerie ≥ 3 000 000 c) rendaient réparation (50 €) et renfort (150 €) négligeables. Recalibrés
+    dans <code>score.config.ts</code> et <code>day.config.ts</code> (réparation 200 €, renfort 500 €,
+    fatigue active 0,063/min) pour créer un arbitrage réel et des échecs effectifs.</li>
+  <li><strong>Contagion de la vague de grippe.</strong> Lors de la revue M8, la contagion était
+    inatteignable (condition de saturation incompatible avec le seuil initial) ; corrigée pour se
+    déclencher lorsque la salle d’attente est saturée (occupants = capacité), avec un test dédié.</li>
+  <li><strong>Rejeu et première réussite (M9).</strong> Un rejeu réussi ne doit pas écraser la première
+    réussite de la journée : <code>lockedDayState</code> conserve l’état verrouillé qui alimente
+    l’historique, la note finale et la transmission vers J+1.</li>
+  <li><strong>Limite connue.</strong> Les titres restent attribués par l’implémentation provisoire M6
+    (coordination dérivée de l’occupation en fin de journée, souvent nulle), ce qui favorise
+    <em>Chef d’orchestre</em>. La limite est documentée dans l’ADR-0009 et tracée pour un correctif dédié.</li>
+</ul>
+
+<h2>5. Livrables et références</h2>
+<p class="small">
+  <span class="tag">Livrables</span> application Next.js, image Docker standalone, CI, PRD, modèle de domaine,
+  10 ADR, prompts archivés, harnais et résultats d’équilibrage (<code>docs/balance/</code>), rapport PDF
+  (<code>rapport/rapport-m10.pdf</code>) et vidéo de démonstration de 90–120 s
+  (<code>rapport/video-demonstration-m10.mp4</code>).
+</p>
+<ol class="refs">
+  <li><code>docs/prd.md</code> — spécification produit (boucle de jeu, score, événements, titres, critères §11).</li>
+  <li><code>docs/domain-model.md</code> — entités, processus, KPI, leviers, déterminisme.</li>
+  <li><code>docs/adr/0001</code> à <code>docs/adr/0009</code> — portée, stack, moteur pur, PRNG, score, journée, événements, campagne, équilibrage.</li>
+  <li><code>docs/prompts/M1-…</code> à <code>docs/prompts/M10-…</code> — prompts structurés et vérifications consignées.</li>
+  <li><code>docs/balance/synthese-m10.md</code>, <code>docs/balance/resultats-m10.csv</code> — résultats d’équilibrage M10.</li>
+  <li><code>AGENTS.md</code> — contexte durable, conventions et règles de co-développement humain–IA.</li>
+</ol>
+
+</body>
+</html>
