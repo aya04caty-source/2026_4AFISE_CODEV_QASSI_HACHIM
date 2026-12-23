@@ -58,14 +58,14 @@ et lancement Docker en une commande.
 
 | Scène | Durée | Source réelle | Habillage / commentaire |
 |---|---|---|---|
-| 1 — Briefing & titre | 10,4 s | `clip-1.webm` complet + gel 1,12 s | Titre « Clinique sous pression », sous-titre, bandeau M10 |
-| 2 — J1 médecin en retard | 13,43 s | `clip-2.webm` 0–10,4 s + bilan 10,45–13,55 s | Pause, sélection, affectation, bilan |
+| 1 — Briefing & titre | 10,4 s | `clip-1.webm` complet + gel 1,2 s | Titre « Clinique sous pression », sous-titre, bandeau M10 |
+| 2 — J1 médecin en retard | 13,43 s | `clip-2.webm` 0–13,43 s | Pause, sélection, affectation, bilan |
 | 3 — Transmission & rechargement | 12,17 s | `clip-3.webm` 0–4,7 s ralenti ×0,5 + gel 2,8 s | Bandeau « Rechargement… » puis « Campagne 2/5 · trésorerie 10 025 € · réputation 50 — état conservé » |
 | 4 — J2 vague de grippe | 13,1 s | `clip-3.webm` 17,2–30,3 s | Vague de grippe, priorisation, bilan |
-| 5 — J3 panne ECG | 8,7 s | `clip-4.webm` 7,6–16,3 s | Bandeau « Réparer l'ECG a un coût · 30 min — aucun levier n'est gratuit » |
-| 6 — J3 contrôle surprise | 10,0 s | `clip-4.webm` 60–70 s | Bandeau « Contrôle surprise : conformité 0/100 → réputation 47 » |
-| 7 — J4–J5 bilan de campagne | 9,7 s | `clip-5.webm` 0–9,12 s + gel 0,58 s | Bandeau « Bilan : IPC moyen 37,3 · note finale 37,3 » |
-| 8 — Échec & rejeu | 11,7 s | `clip-6c.webm` 186,7–193,05 s et 193,45–198,80 s | Bandeaux « Échec · Retrait d'agrément — graine 20261209 » et « Rejeu de la journée 5 — même graine, checkpoint J4 conservé » |
+| 5 — J3 panne ECG | 8,7 s | `clip-4.webm` 7,9–16,6 s | Bandeau « Réparer l'ECG a un coût · 30 min — aucun levier n'est gratuit » |
+| 6 — J3 contrôle surprise | 10,0 s | `clip-4.webm` 60–70 s (+ gel 0,08 s) | Bandeau « Contrôle surprise : conformité 0/100 → réputation 47 » |
+| 7 — J4–J5 bilan de campagne | 9,7 s | `clip-5.webm` 0–9,44 s + gel 0,26 s | Bandeau « Bilan : IPC moyen 37,3 · note finale 37,3 » |
+| 8 — Échec & rejeu | 11,7 s | `clip-6c.webm` 193,56–199,20 s et 199,48–203,70 s (+ gel 1,83 s) | Bandeaux « Échec · Retrait d'agrément — graine 20261209 » et « Rejeu de la journée 5 — même graine, checkpoint J4 conservé » |
 | 9 — Docker Compose | 7,8 s | Carte `terminal.png` (sorties réelles) | `up --build -d --wait`, HTTP 200, UID 1001, `ps` |
 | 10 — Clôture | 12,4 s | Carte `closing.png` | 5 piliers, mention « Le jeu ne pose aucun diagnostic médical », dépôt |
 
@@ -118,6 +118,21 @@ ffmpeg 4.1.0 (libx264, libass), `System.Speech` fr-FR.
      chevauchants, données conformes à l'écran (10 025 €, 30 min, conformité 0/100 →
      réputation 47, IPC moyen 37,3, retrait d'agrément, rejeu), mention « aucun diagnostic
      médical » visible au briefing et en clôture.
+
+### Rafraîchissement #48 (24 décembre 2026)
+
+Captures rejouées sur `develop` post-fusion de #44 (`d65b1d7`) avec le build de production
+(`npm run build`, `next start -p 3100`), mêmes graines et mêmes scénarios :
+
+1. Campagne `20261201` (scènes 1–7) : bilan J1 IPC 53 (Chef d'orchestre), J2 IPC 35 (Journée noire),
+   J3 IPC 17 (Journée noire), J4 IPC 41, J5 IPC 41, bilan de campagne IPC moyen 37,3 / note finale
+   37,3 ; trésorerie 10 025 €, réputation 50 → 47, contrôle surprise conformité 0/100.
+2. Échec/rejeu `20261209` (scène 8) : retrait d'agrément au tick 240 de J5, rejeu J5 avec checkpoint
+   J4 conservé.
+3. Montage reconstruit (H.264 30 i/s + `mix.wav` inchangé + ASS incrusté) : durée `00:01:49.42`,
+   volume moyen −24,0 dB, pic −4,4 dB, taille **3 683 790 octets**, SHA-256
+   `E0A53F243A01FBF1A9E6D7BB1B2A43277ED857FD1911FCF94B6731BC4A948FF1`.
+   SRT identique (20 sous-titres), images clés réinspectées (bandeaux et chiffres à l'écran conformes).
 
 Commande de contrôle rapide :
 
