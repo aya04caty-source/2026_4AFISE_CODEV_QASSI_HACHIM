@@ -59,6 +59,9 @@ export interface BalanceDayResult {
   readonly ipc: number
   readonly grade: Grade
   readonly title: TitleId
+  readonly coordination: number
+  readonly resilience: number
+  readonly prudence: number
   readonly pillars: Readonly<Record<ScorePillar, number>>
   readonly patientsSeen: number
   readonly patientsAbandoned: number
@@ -109,6 +112,9 @@ export interface BalanceStrategySummary {
   readonly averageMajorNonConformities: number
   readonly averageResignations: number
   readonly pillarAverages: Readonly<Record<ScorePillar, number>>
+  readonly averageCoordination: number
+  readonly averageResilience: number
+  readonly averagePrudence: number
   readonly dailyTitleCounts: Readonly<Record<TitleId, number>>
   readonly averageIpcByDay: Readonly<Record<number, number | null>>
   readonly averageActions: number
@@ -342,6 +348,9 @@ function snapshotDay(state: CampaignState): BalanceDayResult {
     ipc: snapshot.score.total,
     grade: snapshot.score.grade,
     title: snapshot.score.title,
+    coordination: snapshot.score.metrics.coordination,
+    resilience: snapshot.score.metrics.resilience,
+    prudence: snapshot.score.metrics.prudence,
     pillars: {
       acces: snapshot.score.pillars.acces.value,
       qualite: snapshot.score.pillars.qualite.value,
@@ -558,6 +567,9 @@ export function summarizeBalance(
       ),
       averageResignations: round1(average(days.map((day) => day.resignations))),
       pillarAverages: averagePillars(days),
+      averageCoordination: round1(average(days.map((day) => day.coordination))),
+      averageResilience: round1(average(days.map((day) => day.resilience))),
+      averagePrudence: round1(average(days.map((day) => day.prudence))),
       dailyTitleCounts,
       averageIpcByDay,
       averageActions: round1(average(campaigns.map((campaign) => campaign.actionsApplied))),

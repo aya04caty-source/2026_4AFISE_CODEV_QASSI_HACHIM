@@ -1,7 +1,7 @@
 # ADR-0009 — Équilibrage M10 : harnais batch, KPI honnêtes et arbitrage chiffré
 
-- **Statut** : accepté (vérification M10 — PR #44 et #42)
-- **Date** : 2026-12-22
+- **Statut** : accepté (vérification M10 — PR #44 et #42 ; addendum titres #47)
+- **Date** : 2026-12-22, addendum 2026-12-24
 - **Décideurs** : QASSI, HACHIM
 
 ## Contexte
@@ -44,9 +44,8 @@ Premier constat sur 20 graines avec la configuration M9 :
    que la prudente paie ses renforts et réparations en viabilité.
 6. **Vérifications automatiques** — `strategiesLeadingEveryDay` complète `dominantStrategies` et
    `passiveClearlyLosing` ; la synthèse affiche taux d’échec, non-conformités, piliers, journées et
-   titres. Les titres restent ceux de l’implémentation provisoire M6 (ADR-0005) : la coordination
-   issue de l’occupation en fin de journée favorise `chef_orchestre`, la répartition est donc
-   indicative et devra être reprise avec une mesure des temps morts/conflits.
+   titres. Les titres restent ceux de l’implémentation provisoire M6 (ADR-0005) dans cette PR ;
+   ils sont repris par l’addendum #47 ci-dessous.
 
 ## Résultats de référence (20 graines, J1→J5, `npm run balance`)
 
@@ -84,7 +83,7 @@ Graines `20261222` à `22251073` (pas `104729`), résultats complets dans
   5 : l’équilibre est conforme au PRD §11.3, mais resserré. Un réglage futur pourra renforcer le
   coût des renforts ou la difficulté des journées J4–J5.
 - Les titres ne sont pas rééquilibrés dans cette PRD : leur attribution demande des compteurs de
-  temps morts/conflits en journée, hors périmètre de l’issue #38.
+  temps morts/conflits en journée, hors périmètre de l’issue #38 (traité par l’addendum #47).
 - Toute modification ultérieure de `score.config.ts`, `day.config.ts` ou `balance.config.ts` doit
   être suivie d’un nouveau `npm run balance` pour vérifier ces critères.
 
@@ -95,5 +94,77 @@ Graines `20261222` à `22251073` (pas `104729`), résultats complets dans
 | Forcer un IPC nul pour la passive dans `computeScore` | règle arbitraire ; les KPI réels (0 vu, abandons) doivent produire la sanction |
 | Garder les paliers de viabilité à 1 000 €/3 000 € | les leviers payants restaient gratuits en pratique |
 | Supprimer la rotation de la prudente | efface l’arbitrage fatigue/viabilité et rend la stratégie triviale |
-| Corriger les titres dans le même lot | nécessite de nouvelles mesures d’état et une revue de contrat dédiée |
+| Corriger les titres dans le même lot | nécessite de nouvelles mesures d’état ; traité séparément par #47 |
 | Tester l’équilibrage dans Playwright | lent et dépendant du rendu ; le domaine pur suffit (ADR-0003) |
+
+---
+
+## Addendum #47 — titres attribués par les métriques du PRD §8.1
+
+**Date :** 2026-12-24. **Périmètre :** partie domaine de l’issue #47 (la partie interface — badges
+obtenus et manquants — reste portée par QASSI). Les résultats d’IPC, d’échecs et de piliers
+ci-dessus sont **inchangés** : seules les métriques de titre et l’attribution changent.
+
+### Décision
+
+1. **Mesures dédiées, sans toucher au contrat gelé** — `src/domain/systems/day-metrics.ts` ajoute
+   des compteurs purs, sans tirage PRNG, intégrés à `DayState` (`coordination`, `resilience`,
+   `emergencySpend`) et échantillonnés à chaque minute de `stepDay`, finalisés par `closeDay` :
+   - **Coordination** : à chaque minute, pour chaque professionnel disponible et sans patient, on
+     ajoute 1 minute-personnel ; c’est un **temps mort** si un patient en file est éligible à son
+     rôle et à son équipement et qu’une salle admissible est ouverte et libre, un **conflit de
+     salle** si un patient éligible attend mais qu’aucune salle admissible n’est disponible.
+     Ratio = `1 − (temps morts + conflits de salle) / minutes-personnel disponibles`, borné à
+     `[0, 1]` et multiplié par 100 pour la métrique de score.
+   - **Résilience** : pour chaque événement actif, on suit la pression
+     `file + (100 − satisfaction moyenne en file) / 100` ; la situation est normale si
+     `file ≤ 1` et `satisfaction ≥ 70` (`DAY_CONFIG.resilience`). On mémorise le pic pendant
+     l’événement, puis le délai (en minutes) entre ce pic et le premier retour à la normale. Un
+     événement absorbé sans dégradation coûte 0 minute ; un rétablissement inachevé court jusqu’à
+     `closeDay`. La métrique est la moyenne des délais (0 si aucun événement) passée dans les
+     paliers `resilience` de `SCORE_CONFIG` (`0 → 100`, `30 → 75`, `60 → 50`, `240 → 0`).
+   - **Prudence** : moyenne de trois composantes — marge réalisée (`margeJour`), dépenses
+     exceptionnelles de la journée (`repairCost = 200 €`, `backupCost = 500 €`, cumulées dans
+     `emergencySpend`, paliers `budgetUrgence`) et échecs au contrôle surprise
+     (`majorNonConformities`, paliers `nonConformites`).
+2. **Attribution par écart au profil de référence** — `computeScore(kpis, titleMetrics, config)` :
+   `chef_orchestre = coordination`, `as_imprevu = resilience`,
+   `champion_patients = (acces + satisfaction) / 2`, `gardien_equipe = bienEtre`,
+   `gestionnaire_prudent = (viabilite + prudence) / 2`. Chaque candidat est comparé au profil
+   `TITLE_CONFIG.reference` (70 pour chacun, soit un profil neutre de référence) et le titre est
+   l’argmax des écarts ; `journee_noire` reste prioritaire si `IPC < 40`. Les métriques exposées
+   dans `ScoreBreakdown.metrics` restent sur 0–100.
+3. **Vérifications** — `src/domain/systems/balance.ts` expose les métriques moyennes et le CSV
+   gagne les colonnes `coordination`, `resilience`, `prudence` ; `tests/unit/systems/day-metrics.test.ts`
+   couvre les compteurs (temps morts, conflits, équipement en panne, pression, rétablissement,
+   épisode inachevé), `tests/unit/score/computeScore.test.ts` les cinq titres, et
+   `tests/unit/systems/balance.test.ts` vérifie que les cinq titres nominaux sont atteints sur
+   le harnais et que la passive reste en journée noire.
+
+### Résultats (20 graines × 3 stratégies × J1→J5, `npm run balance`)
+
+| Stratégie | Chef d’orchestre | As de l’imprévu | Champion des patients | Gardien de l’équipe | Gestionnaire prudent | Journée noire |
+|---|---:|---:|---:|---:|---:|---:|
+| Passive | 0 | 0 | 0 | 0 | 0 | 100 |
+| Active | 64 | 24 | 2 | 0 | 10 | 0 |
+| Prudente | 26 | 38 | 4 | 31 | 1 | 0 |
+
+| Stratégie | Coordination | Résilience | Prudence |
+|---|---:|---:|---:|
+| Passive | 40,5 | 7,6 | 75,1 |
+| Active | 97,8 | 59,1 | 87,2 |
+| Prudente | 94,8 | 64,8 | 80,6 |
+
+Les cinq titres nominaux sont attribués (Chef d’orchestre 90, As de l’imprévu 62, Champion des
+patients 6, Gardien de l’équipe 31, Gestionnaire prudent 11) et la passive reste à 100 % en journée
+noire. La répartition reflète les arbitrages : la prudente privilégie la résilience et le
+bien-être, l’active la coordination et la prudence budgétaire.
+
+### Conséquences
+
+- La limite « titres non rééquilibrés » de l’ADR est levée côté domaine ; les critères IPC des
+  sections précédentes restent valides.
+- Toute modification future de `day-metrics.ts`, `score.config.ts`, `day.config.ts` ou
+  `balance.config.ts` doit être suivie d’un nouveau `npm run balance`.
+- Reste ouvert côté interface : l’écran de campagne n’affiche encore que les titres obtenus ;
+  l’affichage des badges manquants (§8.2) est suivi dans #47 (propriétaire QASSI).

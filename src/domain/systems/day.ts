@@ -75,6 +75,16 @@ import {
   startConsultation,
   type Consultation,
 } from '@/domain/systems/consultation'
+import {
+  EMPTY_COORDINATION_COUNTERS,
+  EMPTY_RESILIENCE_STATE,
+  finalizeResilience,
+  recordCoordinationSample,
+  recordResilienceSample,
+  waitingPressure,
+  type CoordinationCounters,
+  type ResilienceState,
+} from '@/domain/systems/day-metrics'
 import { DAY_CONFIG, type DayConfig } from '@/domain/systems/day.config'
 import {
   advanceQueue,
@@ -149,6 +159,12 @@ export interface DayState {
   readonly peakWaitMinutes: Minutes
   /** Contrôles surprise échoués pendant la journée (source de l'échec d'agrément). */
   readonly majorNonConformities: number
+  /** Compteurs de temps morts et de conflits de salle (PRD §8.1). */
+  readonly coordination: CoordinationCounters
+  /** Suivi des épisodes de rétablissement après un pic d'événement (PRD §8.1). */
+  readonly resilience: ResilienceState
+  /** Dépenses exceptionnelles engagées dans la journée (réparations + renforts). */
+  readonly emergencySpend: Centimes
   readonly kpiTotals: KpiTotals
   readonly reputation: number
   readonly log: readonly LogEntry[]
@@ -309,6 +325,9 @@ export function createDay(seed: Seed, options: CreateDayOptions = {}): DayState 
     pendingEvents,
     peakWaitMinutes: 0,
     majorNonConformities: 0,
+    coordination: EMPTY_COORDINATION_COUNTERS,
+    resilience: EMPTY_RESILIENCE_STATE,
+    emergencySpend: 0,
     kpiTotals,
     reputation: carry?.reputation ?? config.reputation,
     log: [
@@ -843,6 +862,23 @@ function stepDay(state: DayState, config: DayConfig): DayState {
     return addFatigue(member, rate)
   })
 
+  // 9. Mesures de fin de minute pour les titres (PRD §8.1) : aucun tirage PRNG.
+  const waitingPatients = queue.entries.map((entry) => entry.patient)
+  const coordination = recordCoordinationSample(prepared.coordination, {
+    staff,
+    waiting: waitingPatients,
+    rooms,
+    equipment,
+    config,
+  })
+  const resilience = recordResilienceSample(
+    prepared.resilience,
+    waitingPressure(waitingPatients),
+    activeEvents,
+    tick,
+    config.resilience,
+  )
+
   const next: DayState = {
     ...prepared,
     tick,
@@ -855,6 +891,8 @@ function stepDay(state: DayState, config: DayConfig): DayState {
     consultations,
     phaseEndsAt,
     activeEvents,
+    coordination,
+    resilience,
     kpiTotals,
     reputation,
     peakWaitMinutes,
@@ -1032,6 +1070,7 @@ export function closeDay(state: DayState, config: DayConfig = DAY_CONFIG): DaySt
     phaseEndsAt: {},
     activeEvents: [],
     pendingEvents: [],
+    resilience: finalizeResilience(state.resilience, tick),
     kpiTotals,
     log,
     ...runtimeSnapshot(runtime),
@@ -1318,6 +1357,7 @@ export function applyDayAction(
           state.kpiTotals.cash - config.repairCost,
           state.kpiTotals.dayResult - config.repairCost,
         ),
+        emergencySpend: state.emergencySpend + config.repairCost,
         log: [
           ...state.log,
           {
@@ -1351,6 +1391,7 @@ export function applyDayAction(
           state.kpiTotals.cash - config.backupCost,
           state.kpiTotals.dayResult - config.backupCost,
         ),
+        emergencySpend: state.emergencySpend + config.backupCost,
         log: [
           ...state.log,
           {

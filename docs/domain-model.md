@@ -306,9 +306,9 @@ accumulation d'actions.
 | `margeJour` | recettes − charges variables − charges fixes au prorata | Viabilité |
 | `fatigueMoyenne` | moyenne des `fatigue` | Bien-être |
 | `heuresSup` | minutes au-delà de la vacation | Bien-être |
-| `coordination` | `1 − (temps morts + conflits de salle) / temps total` | Titre |
-| `resilience` | inverse du temps de retour à la normale après un pic | Titre |
-| `prudence` | marge + respect du budget d'urgence + conformité | Titre |
+| `coordination` | `1 − (minutes mortes + minutes bloquées faute de salle) / minutes-personnel disponibles` ; temps mort = professionnel disponible sans patient alors qu'un patient éligible attend et qu'une salle admissible est libre (`day-metrics.ts`) | Titre |
+| `resilience` | temps moyen (minutes) entre le pic de pression d'un événement actif (`file + (100 − satisfaction) / 100`) et le retour à une file ≤ 1 avec satisfaction ≥ 70 ; 0 si jamais dégradé, paliers `resilience` | Titre |
+| `prudence` | moyenne de la marge (`margeJour`), du budget d'urgence (réparations + renforts cumulés) et de la conformité (échecs au contrôle surprise) | Titre |
 
 Le détail des seuils et des pondérations est dans le [PRD §6](prd.md#6-système-de-score).
 

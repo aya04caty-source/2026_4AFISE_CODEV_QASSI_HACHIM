@@ -465,6 +465,7 @@ describe('journée simulée — examen, fermeture et équilibre (M7)', () => {
     expect(item?.repairEndsAtTick).toBe(DAY_CONFIG.repairDelayMinutes)
     expect(repairing.kpiTotals.cash).toBe(base.kpiTotals.cash - DAY_CONFIG.repairCost)
     expect(repairing.kpiTotals.dayResult).toBe(-DAY_CONFIG.repairCost)
+    expect(repairing.emergencySpend).toBe(DAY_CONFIG.repairCost)
     expect(() =>
       applyDayAction(repairing, { type: 'repairEquipment', equipmentId: 'ecg-1' }),
     ).toThrow(InvariantError)
@@ -481,6 +482,7 @@ describe('journée simulée — examen, fermeture et équilibre (M7)', () => {
     expect(backup.staff).toHaveLength(base.staff.length + 1)
     expect(backup.staff.at(-1)?.name).toContain('Renfort')
     expect(backup.kpiTotals.cash).toBe(base.kpiTotals.cash - DAY_CONFIG.backupCost)
+    expect(backup.emergencySpend).toBe(DAY_CONFIG.backupCost)
   })
 
   it('ouvre et ferme une salle vide', () => {

@@ -61,8 +61,16 @@ Meilleure stratégie par journée :
 | Stratégie | Chef d’orchestre | As de l’imprévu | Champion des patients | Gardien de l’équipe | Gestionnaire prudent | Journée noire |
 |---|---:|---:|---:|---:|---:|---:|
 | Passive | 0 | 0 | 0 | 0 | 0 | 100 |
-| Active | 100 | 0 | 0 | 0 | 0 | 0 |
-| Prudente | 100 | 0 | 0 | 0 | 0 | 0 |
+| Active | 64 | 24 | 2 | 0 | 10 | 0 |
+| Prudente | 26 | 38 | 4 | 31 | 1 | 0 |
+
+## Métriques de titres (PRD §8.1)
+
+| Stratégie | Coordination | Résilience | Prudence |
+|---|---:|---:|---:|
+| Passive | 40,5 | 7,6 | 75,1 |
+| Active | 97,8 | 59,1 | 87,2 |
+| Prudente | 94,8 | 64,8 | 80,6 |
 
 ## Vérifications PRD §11.2–11.3
 
@@ -76,7 +84,7 @@ Meilleure stratégie par journée :
 
 ## Détail des stratégies
 
-> Les titres restent attribués par l’implémentation provisoire M6 (ADR-0005) ; leur répartition est indicative (voir ADR-0009).
+> Titres attribués par les métriques PRD §8.1 (coordination, résilience, prudence) comparées au profil de référence de `TITLE_CONFIG` (ADR-0009).
 
 - **Passive** : démarre les journées et avance le temps, sans aucune action.
 - **Active** : affecte les patients en attente aux professionnels disponibles, repriorise les patients dont la patience est critique, sans dépense exceptionnelle.

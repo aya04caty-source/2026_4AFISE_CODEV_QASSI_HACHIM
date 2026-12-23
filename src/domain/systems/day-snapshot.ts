@@ -8,7 +8,7 @@ import type {
   Snapshot,
   StaffView,
 } from '@/domain/contracts'
-import { computeScore } from '@/domain/score/computeScore'
+import { computeScore, type ScoreTitleMetrics } from '@/domain/score/computeScore'
 import {
   computeKpis,
   setKpiStaffFatigue,
@@ -16,6 +16,10 @@ import {
   setKpiWaitingRoom,
 } from '@/domain/score/kpis'
 import type { DayState } from '@/domain/systems/day'
+import {
+  averageRecoveryMinutes,
+  coordinationRatio,
+} from '@/domain/systems/day-metrics'
 
 /**
  * Projection d'un état de journée vers le contrat `Snapshot`.
@@ -110,7 +114,13 @@ export function deriveKpis(state: DayState): KpiView {
 
 export function buildSnapshot(state: DayState): Snapshot {
   const kpis = deriveKpis(state)
-  const score: ScoreBreakdown = computeScore(kpis)
+  const titleMetrics: ScoreTitleMetrics = {
+    coordination: coordinationRatio(state.coordination),
+    recoveryMinutes: averageRecoveryMinutes(state.resilience),
+    emergencySpend: state.emergencySpend,
+    majorNonConformities: state.majorNonConformities,
+  }
+  const score: ScoreBreakdown = computeScore(kpis, titleMetrics)
   const waitingSince = new Map(
     state.queue.entries.map((entry) => [entry.patient.id, entry.waitingSince] as const),
   )
