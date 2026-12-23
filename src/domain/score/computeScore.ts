@@ -137,9 +137,12 @@ export function computeScore(
       normalize(abandonRate, thresholdFor(config, 'tauxAbandon'))) /
       2,
   )
-  const qualite = round1(
-    normalize(kpis.errorRate, thresholdFor(config, 'tauxErreur')),
-  )
+  // M10 : sans aucune consultation, aucune qualité n'est démontrée. Un taux
+  // d'erreur nul ne doit pas récompenser l'inaction (stratégie passive).
+  const qualite =
+    seen === 0
+      ? 0
+      : round1(normalize(kpis.errorRate, thresholdFor(config, 'tauxErreur')))
   const satisfaction = round1(
     normalize(kpis.satisfaction, thresholdFor(config, 'satisfaction')),
   )

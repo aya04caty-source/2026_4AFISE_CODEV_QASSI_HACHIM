@@ -74,13 +74,22 @@ describe('KPI de journée — M6', () => {
       patientsAbandoned: 1,
       avgWaitMinutes: 20,
       avgConsultMinutes: 15,
-      satisfaction: 80,
+      // 70 + 80 + 90 + 0 (abandon) sur 4 échantillons — M10.
+      satisfaction: 60,
       errorRate: 0.3333,
       cash: 100000,
       dayResult: 50000,
       staffFatigue: 60,
       occupancy: 0.2,
     })
+  })
+
+  it('compte chaque abandon comme un échantillon de satisfaction à 0 (M10)', () => {
+    let totals: KpiTotals = EMPTY_KPI_TOTALS
+    totals = recordKpiArrival(totals)
+    totals = recordKpiAbandon(totals, 45)
+
+    expect(computeKpis(totals).satisfaction).toBe(0)
   })
 
   it('borne les valeurs extrêmes', () => {

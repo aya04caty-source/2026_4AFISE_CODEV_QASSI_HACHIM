@@ -227,8 +227,9 @@ Ces valeurs sont **paramétrables** et vivent dans une configuration typée, pas
   240 min, examens ECG bloqués) ; médecin en retard (90 min) ; contrôle surprise (note de conformité
   sur les 4 h précédentes, delta de réputation) ; patient mystère (patient atypique injecté dans le
   parcours).
-- **Réparation payante** : `repairEquipment` coûte 50 € et planifie la remise en service 30 min plus
-  tard ; elle peut accélérer la remise en service automatique sans double paiement.
+- **Réparation payante** : `repairEquipment` coûte 200 € (recalibré en M10, ADR-0009) et planifie la
+  remise en service 30 min plus tard ; elle peut accélérer la remise en service automatique sans
+  double paiement.
 - **Projection** : `Snapshot.activeEvents` et `Snapshot.equipment` exposent les événements en cours
   et l’état des équipements (opérationnel, fin de réparation) à l’interface.
 
@@ -299,9 +300,9 @@ accumulation d'actions.
 | `attenteMoyenne` | moyenne des `tempsAttente` des patients partis | Accès |
 | `tauxAbandon` | patients partis sans consultation / arrivés | Accès |
 | `delaiRdv` | jours avant le prochain créneau disponible | Accès |
-| `tauxErreur` | consultations en erreur / consultations | Qualité |
+| `tauxErreur` | consultations en erreur / consultations (qualité 0 si aucune consultation) | Qualité |
 | `suiviChroniques` | suivis réalisés / suivis attendus | Qualité |
-| `satisfactionMoyenne` | moyenne des `satisfaction` | Satisfaction |
+| `satisfactionMoyenne` | moyenne des `satisfaction` ; un abandon compte comme un échantillon à 0 | Satisfaction |
 | `margeJour` | recettes − charges variables − charges fixes au prorata | Viabilité |
 | `fatigueMoyenne` | moyenne des `fatigue` | Bien-être |
 | `heuresSup` | minutes au-delà de la vacation | Bien-être |

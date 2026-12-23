@@ -48,17 +48,22 @@ export const SCORE_CONFIG = {
       [70, 70],
       [100, 100],
     ],
+    // M10 : paliers recalibrés sur les montants réels d'une journée
+    // (recettes ~ 700–1 500 €, trésorerie initiale 10 000 €). Sans cela,
+    // les leviers payants (renfort, réparation) n'avaient aucun poids.
     margeJour: [
       [-500000, 0],
       [0, 50],
-      [1000000, 80],
-      [3000000, 100],
+      [50000, 65],
+      [100000, 80],
+      [150000, 100],
     ],
     tresorerie: [
       [-500000, 0],
-      [0, 50],
+      [0, 40],
+      [500000, 60],
       [1000000, 80],
-      [3000000, 100],
+      [1500000, 100],
     ],
     fatigue: [
       [0, 100],
