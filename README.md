@@ -168,7 +168,6 @@ Aucune variable d'environnement ni secret n'est requis.
 - [`docs/balance/synthese-m10.md`](docs/balance/synthese-m10.md) — synthèse d'équilibrage M10
 - [`rapport/rapport-m10.pdf`](rapport/rapport-m10.pdf) et [`rapport/video-demonstration-m10.mp4`](rapport/video-demonstration-m10.mp4) — livrables de projet
 - [`docs/prompts/`](docs/prompts/) — prompts structurés et vérifications consignées
-- [`docs/prompts/`](docs/prompts/) — prompts structurés et vérifications consignées
 
 ## Équipe
 

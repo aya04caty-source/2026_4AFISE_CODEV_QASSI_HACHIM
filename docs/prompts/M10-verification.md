@@ -42,22 +42,26 @@ ADR (statuts acceptés), relever les écarts et ouvrir les correctifs nécessair
 - [x] PRD §11.3 vérifié : aucune stratégie en tête sur toutes les journées, passive clairement perdante ;
 - [x] README et ADR-0007/0008/0009 en statut accepté ;
 - [x] écarts et correctifs consignés, issues #47 et #48 ouvertes ;
-- [x] revue croisée demandée (porte non franchie avant approbation et fusion).
+- [x] revue croisée effectuée le 23 décembre 2026 (approbations #44/#45/#46, relecture #49).
 
-## Vérification consignée (22 décembre 2026)
+## Vérification consignée (22 décembre 2026, complétée le 23 décembre 2026)
 
-Environnement : Windows, Node.js v26.15.0, npm 11.21.3, Docker 29.10.1, Compose v5.8.1,
-Playwright 1.66.1 (Edge/Chromium headless).
+Environnement : Windows, Node.js v22.16.0 en vérification finale, npm 11, Docker 29.10.1,
+Compose 5.8.1, Playwright 1.66.1 (Edge/Chromium headless).
 
-- `develop` (`c96d262`) : `lint` OK, `typecheck` OK, `test` 253/253 (20 fichiers), `build` OK
-  (route `/` 24,6 kB, First Load JS 127 kB), `test:e2e` 4/4 (26,9 s), Docker `Healthy`,
-  `HTTP 200 - 11343 octets`, UID `1001` (`nextjs`), `docker compose down` OK.
-- `feat/balance-m10` (`29ddd2f`) : `lint` OK, `typecheck` OK, `test` 260/260 (21 fichiers), `build` OK,
-  `test:e2e` 4/4 (27,1 s), `npm run balance` OK (20 graines × 3 stratégies, 300 lignes CSV ; SHA-256
-  CSV `7BCCFA85…`, synthèse `B529BF10…`, identiques aux empreintes de #38).
+- `develop` après fusions #43 (`c96d262`), #44 (`d65b1d7`), #45 (`abc77d8`), #46 (`c17ff9c`) :
+  `lint` OK, `typecheck` OK, `test` **260/260** (21 fichiers), `build` OK (route `/` 24,6 kB,
+  First Load JS 127 kB), `test:e2e` **4/4**, `npm run balance` OK (CSV 301 lignes ; SHA-256
+  CSV `7BCCFA85…`, synthèse `B529BF10…`, identiques aux empreintes de #38), aucun diff après
+  exécution. Docker `Healthy`, `HTTP 200 - 11343 octets`, UID `1001` (`nextjs`), CI à 3 jobs verte.
+- Revues croisées effectuées le 23 décembre 2026 : #44 approuvée (lint, typecheck, 260 tests,
+  build, balance déterministe, contrat inchangé) ; #45 approuvée après correction du décompte
+  d'ADR (9 ADR, PDF régénéré 2 pages, 105 730 octets) ; #46 approuvée (MP4 109,42 s, 720p,
+  SHA-256 et SRT vérifiés) ; #49 relue avant fusion.
 - PRD §11.3 : J1 Active/Prudente (90,5 à égalité), J2 Active (82,8 vs 81,7), J3–J5 Prudente
   (83,3 / 84,6 / 78,7) → aucune stratégie seule en tête sur toutes les journées. Passive : 16,6
   d'IPC moyen, 0 patient vu, 35,3 abandons/jour, 5 échecs/20 → clairement perdante.
 - Écarts : #47 (titres et badges manquants, PRD §8.2) ; #48 (recapture éventuelle de la vidéo après
-  fusion de #44) ; e2e échec/rejeu absent (couvert domaine + vidéo).
+  fusion de #44) ; e2e échec/rejeu absent (couvert domaine + vidéo). Ce sont des dettes documentées
+  hors milestone M10, non bloquantes pour la livraison.
 - Détail complet : `docs/verification-m10.md`.
