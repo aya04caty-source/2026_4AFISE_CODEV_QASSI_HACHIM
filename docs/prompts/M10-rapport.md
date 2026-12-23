@@ -46,7 +46,9 @@ résultats d’équilibrage, difficultés et corrections, références.
 ## Vérification consignée (2026-12-22)
 
 - Rendue avec Microsoft Edge headless (Playwright `page.pdf`, A4, impression des fonds) :
-  `rapport/rapport-m10.pdf`, **2 pages**, 105 705 octets.
+  `rapport/rapport-m10.pdf`, **2 pages**, 105 730 octets (régénéré après la relecture croisée du 23/12/2026).
+- Relecture croisée : correction du décompte d'ADR (9 ADR, `0001` à `0009`, et non 10) dans la source
+  et le PDF.
 - Relecture visuelle : tableau des résultats et encadré « à retenir » non coupés, accents et
   symboles français corrects.
 - Aucun fichier de code modifié par ce lot.
