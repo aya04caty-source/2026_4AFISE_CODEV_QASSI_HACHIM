@@ -14,11 +14,12 @@ Playwright 1.66.1 (Microsoft Edge/Chromium headless), ffmpeg 4.1.0 pour la vidé
 | #39 Docker & CI | `chore/infra-m10-docker` / PR #43 | **fusionnée** (`c96d262`) | Dockerfile standalone, healthcheck, `docker-compose.yml`, CI |
 | #40 Rapport | `docs/m10-rapport` / PR #45 (`50f107c`) | **fusionnée** (`abc77d8`) | `rapport/rapport-m10.pdf` (2 pages A4, 105 730 octets), source HTML, prompt ; décompte corrigé à 9 ADR |
 | #41 Vidéo | `docs/m10-video` / PR #46 (`3855ae0`) | **fusionnée** (`c17ff9c`) | MP4 1 min 49 s, sous-titres SRT, description, prompt ; cohérence post-#44 suivie par #48 |
-| #42 Vérification | `docs/m10-verification` / cette PR | revue croisée en cours | ce document, README, ADR-0007/0008, prompt |
+| #42 Vérification | `docs/m10-verification` / cette PR | fusionnée | ce document, README, ADR-0007/0008, prompt |
+| #48 Rafraîchissement vidéo | `docs/m10-video-refresh` | revue croisée en cours | captures rejouées post-#44, MP4 109,42 s, SHA-256 `E0A53F24…A948FF1`, description/prompt mis à jour |
 
-Correctifs ouverts par cette vérification, hors milestone M10 et suivis comme dette documentée :
-**#47** (titres et badges manquants, PRD §8.2) et **#48** (rafraîchissement éventuel de la vidéo après
-fusion de #44).
+Correctif ouvert par cette vérification, hors milestone M10 et suivi comme dette documentée :
+**#47** (titres et badges manquants, PRD §8.2). L'écart **#48** est traité par la branche
+`docs/m10-video-refresh` (voir §5).
 
 ## 2. Commandes exécutées et résultats
 
@@ -51,7 +52,7 @@ Les parcours Playwright sont exécutés avec Edge headless sur Windows (configur
 | Test d'équilibrage : aucune stratégie ne domine, passive clairement perdante | `npm run balance` (tableau ci-dessous), `docs/balance/synthese-m10.md`, `docs/balance/resultats-m10.csv`, ADR-0009, tests `balance.test.ts` | ✅ conforme |
 | Dockerisation et démarrage en une commande | `docker compose up --build -d --wait`, HTTP 200, UID 1001, CI job `docker` | ✅ conforme |
 | Rapport PDF (2–3 pages) | PR #45 fusionnée : `rapport/rapport-m10.pdf`, 2 pages A4, 105 730 octets (9 ADR) ; source HTML versionnée ; prompt `M10-rapport.md` | ✅ livré |
-| Vidéo de démonstration (90–120 s) | PR #46 fusionnée : 109,4 s, 1280×720, H.264/AAC, sous-titres FR + voix off, 10 scènes, 4 435 396 octets ; vérification dans `docs/prompts/M10-video.md` ; cohérence des captures post-#44 suivie par #48 | ✅ livré (réserve #48) |
+| Vidéo de démonstration (90–120 s) | PR #46 fusionnée puis rafraîchie par #48 : 109,42 s, 1280×720, H.264/AAC, sous-titres FR + voix off, 10 scènes, 3 683 790 octets, captures rejouées sur `develop` post-#44 ; vérification dans `docs/prompts/M10-video.md` et `M10-video-refresh.md` | ✅ livré |
 
 ### Résultats d'équilibrage (20 graines, J1→J5)
 
@@ -89,7 +90,7 @@ Active/Prudente, J2 est gagnée par Active, J3 à J5 par Prudente. La marge glob
 | # | Écart / réserve | Gravité | Action |
 |---|---|---|---|
 | É1 | **Titres et badges (PRD §8.2)** : attribution quasi mono-titre (`chef_orchestre`), absence de mesure des temps morts/conflits et du retour à la normale, badges manquants non affichés. | majeure (critère PRD §8.2 partiellement satisfait) | **issue #47** ouverte (`area:domain`, `area:ui`), hors milestone M10 ; non bloquant pour la démonstration M10, dette documentée à solder |
-| É2 | **Cohérence de la vidéo après fusion de #44** : la vidéo a été capturée sur `develop` avant l'équilibrage (IPC 41, IPC moyen 37,3, soldes 10 025 €…). #44 modifie KPI, score, coûts et fatigue ; les mêmes graines afficheront d'autres valeurs. La scène 5 a été rendue neutre sur le montant (« un coût · 30 min »). Le rapport, lui, s'appuie sur les résultats M10 finaux. | moyenne (cohérence documentaire) | **issue #48** ouverte : rejouer les captures sur le build final après fusion de #44 et recapturer les scènes 2/4/7/8 si nécessaire |
+| É2 | **Cohérence de la vidéo après fusion de #44** : la vidéo avait été capturée sur `develop` avant l'équilibrage (IPC 41, IPC moyen 37,3, soldes 10 025 €…). #44 modifie KPI, score, coûts et fatigue ; les mêmes graines affichent d'autres valeurs. | moyenne (cohérence documentaire) | **issue #48 traitée** (`docs/m10-video-refresh`) : captures rejouées sur le build final post-#44 (J1 53, J2 35, J3 17, J4 41, J5 41 ; IPC moyen 37,3 ; 10 025 € ; conformité 0/100 → réputation 47 ; échec 20261209), vidéo et descriptions mises à jour, hash consigné dans `M10-video-refresh.md` |
 | É3 | **Revues croisées** : PR #44, #45, #46 approuvées et fusionnées le 23 décembre 2026 par `@Meryem2720` (revue réelle : tests, balance, PDF, MP4, source) ; PR #49 relue avant fusion. | porte de validation | franchie — ordre de fusion #44 → #45 → #46 → #42 respecté (la PR #49 est rebasée sur `develop`) |
 | É4 | **e2e échec/rejeu** : le parcours d'échec de campagne n'a pas de test Playwright dédié (couvert par 23 tests domaine + vidéo scène 8). | mineure (amélioration) | recommandation pour une itération ultérieure |
 | É5 | **Marge d'équilibrage étroite** : Prudente 83,7 vs Active 82,8 ; titres non rééquilibrés. | mineure (conforme PRD §11.3) | documenté dans l'ADR-0009 ; à surveiller pour une itération ultérieure |

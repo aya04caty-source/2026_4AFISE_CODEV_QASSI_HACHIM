@@ -42,5 +42,13 @@ diagnostic médical**. Il simule uniquement des parcours organisationnels (accue
 - Montage : ffmpeg 4.1.0 (libx264, libass), voix off `System.Speech` fr-FR (Microsoft Hortense Desktop).
 - Contrôle du fichier livré : durée 00:01:49.42, 1280×720, 30 i/s, H.264 + AAC, volume moyen −24,0 dB,
   pic −4,4 dB, SHA-256 `D59B614318F3819FA02C2CD8194746FF07EF25377AEC20C2412A7E41D600E32D`.
-- Détail du storyboard, du script et des commandes : `docs/prompts/M10-video.md`.
+- Rafraîchissement (#48, 24 décembre 2026) : captures rejouées sur `develop` après fusion de #44
+  (`d65b1d7`). Les chiffres affichés changent sur les journées de la campagne 20261201
+  (J1 : 53, J2 : 35, J3 : 17, J4 : 41, J5 : 41) ; l'IPC moyen, la note finale (37,3), la trésorerie
+  (10 025 €), la réputation (50 puis 47) et la conformité (0/100) restent conformes au rapport.
+  Contrôle du fichier livré : durée 00:01:49.42, 1280×720, 30 i/s, H.264 + AAC, volume moyen −24,0 dB,
+  pic −4,4 dB, taille 3 683 790 octets, SHA-256
+  `E0A53F243A01FBF1A9E6D7BB1B2A43277ED857FD1911FCF94B6731BC4A948FF1`.
+- Détail du storyboard, du script et des commandes : `docs/prompts/M10-video.md`,
+  rafraîchissement #48 : `docs/prompts/M10-video-refresh.md`.
 
