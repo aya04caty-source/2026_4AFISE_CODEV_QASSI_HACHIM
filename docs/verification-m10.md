@@ -1,11 +1,13 @@
 # Vérification finale M10 — issue #42
 
 **Date :** 22 décembre 2026, complétée le 23 décembre 2026 après revue croisée et fusions,
-puis le 24 décembre 2026 pour le suivi des correctifs #47 (partie domaine) et #48.
+puis les 24 et 25 décembre 2026 pour le suivi et la clôture des correctifs #47 (domaine et
+interface) et #48.
 **Environnement :** Windows, Node.js v22/v26 selon poste, npm 11, Docker 29.10.1, Docker Compose 5.8.1,
 Playwright 1.66.1 (Microsoft Edge/Chromium headless), ffmpeg 4.1.0 pour la vidéo.
 **Périmètre :** `develop` après fusions #43 (`c96d262`), #44 (`d65b1d7`), #45 (`abc77d8`),
-#46 (`c17ff9c`) et #49 (`d0eb431`) ; suivi #47 et #48 sur branches dédiées.
+#46 (`c17ff9c`), #49 (`d0eb431`), #50 (`5577771`) et #51 (`cd5ec72`) ; correctif d'interface de
+#47 sur la branche `feat/ui-badges-titres` (PR #52).
 
 ## 1. État des lots M10
 
@@ -16,15 +18,18 @@ Playwright 1.66.1 (Microsoft Edge/Chromium headless), ffmpeg 4.1.0 pour la vidé
 | #40 Rapport | `docs/m10-rapport` / PR #45 (`50f107c`) | **fusionnée** (`abc77d8`) | `rapport/rapport-m10.pdf` (2 pages A4, 105 730 octets), source HTML, prompt ; décompte corrigé à 9 ADR |
 | #41 Vidéo | `docs/m10-video` / PR #46 (`3855ae0`) | **fusionnée** (`c17ff9c`) | MP4 1 min 49 s, sous-titres SRT, description, prompt ; cohérence post-#44 suivie par #48 |
 | #42 Vérification | `docs/m10-verification` / PR #49 | **fusionnée** (`d0eb431`) | ce document, README, ADR-0007/0008, prompt |
+| #47 Titres & badges | `feat/domain-titres-badges` / PR #51 (domaine) ; `feat/ui-badges-titres` / PR #52 (interface) | domaine **fusionné** (`cd5ec72`) ; interface en revue | métriques dédiées coordination/résilience/prudence et attribution par écart au profil (ADR-0009 addendum) ; `SidePanel.tsx` : badges obtenus et manquants, e2e campagne |
 | #48 Rafraîchissement vidéo | `docs/m10-video-refresh` / PR #50 | **fusionnée** (`5577771`) | captures rejouées post-#44, MP4 109,42 s, 3 683 790 octets, SHA-256 `E0A53F24…A948FF1`, description/prompt mis à jour ; #48 fermée |
 
-Écarts ouverts par la vérification M10, hors milestone M10 et suivis comme dette documentée au
-24 décembre 2026 :
+Suivi final au 25 décembre 2026 — écarts ouverts par la vérification M10, hors milestone M10 :
 
-- **#47** — partie domaine sur `feat/domain-titres-badges` (PR **#51**, §3 et §5 mises à jour) :
-  métriques coordination/résilience/prudence et attribution des titres par écart au profil de
-  référence, tests et `npm run balance` régénérés. Partie interface (badges obtenus **et**
-  manquants dans `SidePanel.tsx` + e2e) à réaliser par QASSI.
+- **#47** — partie domaine fusionnée (PR #51, `cd5ec72`) : métriques dédiées, attribution par
+  écart au profil de référence, 271 tests, `npm run balance` régénéré. Partie interface dans la
+  PR **#52** (`feat/ui-badges-titres`) : cinq badges nominaux obtenus/manquants dans
+  `SidePanel.tsx` (`journee_noire` exclue), styles dédiés, parcours e2e « affiche les badges
+  obtenus et manquants au bilan de campagne ». #47 sera fermée après fusion de #52.
+- **#48** — fermée le 25 décembre 2026 après fusion de la PR #50 (`5577771`) : vidéo v2
+  recapturée post-#44, description/storyboard/prompt mis à jour, empreinte SHA-256 consignée.
 
 ## 2. Commandes exécutées et résultats
 
@@ -41,7 +46,10 @@ Playwright 1.66.1 (Microsoft Edge/Chromium headless), ffmpeg 4.1.0 pour la vidé
 | `docker compose exec -T web id -u` / `whoami` | conteneur | **1001** / **nextjs** |
 | `docker inspect` | conteneur | `health=healthy user=nextjs image=clinique-sous-pression:latest` |
 | `docker compose down` | conteneur | **OK** — conteneur et réseau supprimés |
-| CI GitHub Actions | PR #44, #45, #46, #49 | **SUCCESS** sur les commits de tête relus |
+| CI GitHub Actions | PR #44, #45, #46, #49, #50, #51 | **SUCCESS** sur les commits de tête relus |
+| `npm run lint`, `typecheck`, `test`, `build` | PR #52 (`feat/ui-badges-titres`, post-#50/#51) | **OK** — 271 tests / 22 fichiers ; route `/` 25,9 kB, First Load JS 129 kB |
+| `npm run test:e2e` | PR #52 | **OK** — 5 parcours Playwright passés (dont `affiche les badges obtenus et manquants au bilan de campagne`) |
+| `npm run balance` | PR #51 (`cd5ec72`) | **OK** — 2 exécutions successives identiques (CSV `2AA2D8B9…99C9CF`, synthèse `A7B131BD…54A4FFF`), 301 lignes ; IPC, piliers et toutes les colonnes existantes inchangés (0 écart hors `title`) |
 
 Les parcours Playwright sont exécutés avec Edge headless sur Windows (configuration
 `playwright.config.ts`) et Chromium en CI Linux.
@@ -50,14 +58,14 @@ Les parcours Playwright sont exécutés avec Edge headless sur Windows (configur
 
 | Critère (§11.2) | Preuve | Verdict |
 |---|---|---|
-| Campagne de 5 journées avec transmission d'état | `tests/unit/systems/campaign.test.ts` (23 tests), `e2e/campaign.spec.ts` (2 parcours), vidéo scènes 3 et 7 | ✅ conforme |
+| Campagne de 5 journées avec transmission d'état | `tests/unit/systems/campaign.test.ts` (23 tests), `e2e/campaign.spec.ts` (3 parcours), vidéo scènes 3 et 7 | ✅ conforme |
 | Les 5 événements et leurs combinaisons | `src/domain/events/events.config.ts` : `vague_grippe`, `panne_equipement`, `retard_medecin`, `controle_ars`, `patient_mystere` ; `tests/unit/events/events.test.ts` (7) et `tests/unit/systems/day-events.test.ts` (12) ; `e2e/mvp.spec.ts` (panne ECG) | ✅ conforme |
-| Les 5 titres + titre d'échec | Mécanique présente (`TITLE_CONFIG`, 5 titres + `journee_noire`, 4 états d'échec avec titre `Journée noire`). **Corrigé côté domaine (#47)** : `coordination` = temps morts/conflits de salle mesurés par minute, `resilience` = délai pic → retour à la normale par événement actif, `prudence` = marge + budget d'urgence + conformité, titre = argmax des écarts au profil de référence. Sur 300 journées : Chef d'orchestre 90, As de l'imprévu 62, Champion des patients 6, Gardien de l'équipe 31, Gestionnaire prudent 11, Journée noire 100 (toutes passives). **Reste côté interface** : l'écran de campagne n'affiche que les titres obtenus, pas les badges manquants (§8.2). | ⚠️ **domaine conforme (#47) — badges manquants UI à réaliser (QASSI)** |
+| Les 5 titres + titre d'échec | **Conforme (#47, domaine et interface)**. Domaine (PR #51, `cd5ec72`) : `coordination` = temps morts/conflits de salle mesurés par minute, `resilience` = délai pic → retour à la normale par événement actif, `prudence` = moyenne marge / budget d'urgence / conformité, titre = argmax des écarts au profil de référence (`TITLE_CONFIG.reference`), `journee_noire` prioritaire si IPC < 40. Sur 300 journées : Chef d'orchestre 90, As de l'imprévu 62, Champion des patients 6, Gardien de l'équipe 31, Gestionnaire prudent 11, Journée noire 100 (toutes passives). Interface (PR #52) : `SidePanel.tsx` affiche les cinq badges nominaux en deux groupes **obtenus** (`campaign-earned-titles`) et **manquants** (`campaign-missing-titles`), `journee_noire` exclue des badges ; `e2e/campaign.spec.ts` vérifie après une campagne complète un badge obtenu (`Chef d'orchestre`) et les quatre badges manquants. | ✅ conforme |
 | Pénalités et états d'échec effectifs | 4 états dans `contracts` ; `detectCampaignFailure` testé (faillite, effondrement d'équipe, scandale, retrait d'agrément) ; effectifs dans `npm run balance` (5 retraits passifs, 2 effondrements actifs, 1 retrait prudent) ; écran `campaign-failure` + rejeu ; vidéo scène 8. (Le chemin d'échec n'est pas couvert par un e2e dédié, voir §5.) | ✅ conforme |
 | Test d'équilibrage : aucune stratégie ne domine, passive clairement perdante | `npm run balance` (tableau ci-dessous), `docs/balance/synthese-m10.md`, `docs/balance/resultats-m10.csv`, ADR-0009, tests `balance.test.ts` | ✅ conforme |
 | Dockerisation et démarrage en une commande | `docker compose up --build -d --wait`, HTTP 200, UID 1001, CI job `docker` | ✅ conforme |
 | Rapport PDF (2–3 pages) | PR #45 fusionnée : `rapport/rapport-m10.pdf`, 2 pages A4, 105 730 octets (9 ADR) ; source HTML versionnée ; prompt `M10-rapport.md` | ✅ livré |
-| Vidéo de démonstration (90–120 s) | PR #46 fusionnée puis rafraîchie par #48 : 109,42 s, 1280×720, H.264/AAC, sous-titres FR + voix off, 10 scènes, 3 683 790 octets, captures rejouées sur `develop` post-#44 ; vérification dans `docs/prompts/M10-video.md` et `M10-video-refresh.md` | ✅ livré |
+| Vidéo de démonstration (90–120 s) | PR #46 fusionnée puis rafraîchie par #48 (PR #50, `5577771`) : 109,42 s, 1280×720, H.264/AAC, sous-titres FR + voix off, 10 scènes, 3 683 790 octets, captures rejouées sur `develop` post-#44 ; vérification dans `docs/prompts/M10-video.md` et `M10-video-refresh.md`. Réserve non bloquante : la scène 7 montre les libellés de titres antérieurs à #47 (chiffres et IPC inchangés ; recapture optionnelle). | ✅ livré |
 
 ### Résultats d'équilibrage (20 graines, J1→J5)
 
@@ -102,9 +110,9 @@ Active/Prudente, J2 est gagnée par Active, J3 à J5 par Prudente. La marge glob
 
 | # | Écart / réserve | Gravité | Action |
 |---|---|---|---|
-| É1 | **Titres et badges (PRD §8.2)** : attribution quasi mono-titre (`chef_orchestre`), absence de mesure des temps morts/conflits et du retour à la normale, badges manquants non affichés. | majeure (critère PRD §8.2 partiellement satisfait) | **issue #47** — partie domaine **traitée** (PR #51, `feat/domain-titres-badges`, addendum ADR-0009, tests, balance) ; partie UI (badges manquants dans `SidePanel.tsx` + e2e) **à réaliser par QASSI** |
-| É2 | **Cohérence de la vidéo après fusion de #44** : la vidéo avait été capturée sur `develop` avant l'équilibrage (IPC 41, IPC moyen 37,3, soldes 10 025 €…). #44 modifie KPI, score, coûts et fatigue ; les mêmes graines affichent d'autres valeurs. | moyenne (cohérence documentaire) | **issue #48 fermée** (PR #50 fusionnée en `5577771`, `docs/m10-video-refresh`) : captures rejouées sur le build final post-#44 (J1 53, J2 35, J3 17, J4 41, J5 41 ; IPC moyen 37,3 ; 10 025 € ; conformité 0/100 → réputation 47 ; échec 20261209), vidéo et descriptions mises à jour, hash consigné dans `M10-video-refresh.md` |
-| É3 | **Revues croisées** : PR #44, #45, #46 approuvées et fusionnées le 23 décembre 2026 par `@Meryem2720` (revue réelle : tests, balance, PDF, MP4, source) ; PR #49 relue avant fusion. | porte de validation | franchie — ordre de fusion #44 → #45 → #46 → #42 respecté (la PR #49 est rebasée sur `develop`) |
+| É1 | **Titres et badges (PRD §8.2)** : attribution quasi mono-titre (`chef_orchestre`), absence de mesure des temps morts/conflits et du retour à la normale, badges manquants non affichés. | majeure — **résolue** | **issue #47** — domaine fusionné (PR #51, `cd5ec72`, addendum ADR-0009, tests, balance) et interface (PR #52, `feat/ui-badges-titres` : badges obtenus et manquants dans `SidePanel.tsx`, styles, e2e) ; #47 à fermer après fusion de #52 |
+| É2 | **Cohérence de la vidéo après fusion de #44** : la vidéo avait été capturée sur `develop` avant l'équilibrage (IPC 41, IPC moyen 37,3, soldes 10 025 €…). #44 modifie KPI, score, coûts et fatigue ; les mêmes graines affichent d'autres valeurs. | moyenne (cohérence documentaire) | **issue #48 fermée** (PR #50 fusionnée en `5577771`, `docs/m10-video-refresh`) : captures rejouées sur le build final post-#44 (J1 53, J2 35, J3 17, J4 41, J5 41 ; IPC moyen 37,3 ; 10 025 € ; conformité 0/100 → réputation 47 ; échec 20261209), vidéo et descriptions mises à jour, hash consigné dans `M10-video-refresh.md`. Réserve non bloquante : libellés de titres de la scène 7 antérieurs à #47 (chiffres et IPC inchangés, recapture optionnelle) |
+| É3 | **Revues croisées** : PR #44, #45, #46 approuvées et fusionnées le 23 décembre 2026 par `@Meryem2720` (revue réelle : tests, balance, PDF, MP4, source) ; PR #49 relue avant fusion ; PR #50 et #51 approuvées et fusionnées le 25 décembre 2026 par `@Meryem2720` (revue réelle : `ffprobe` + empreinte du MP4, diff domaine, tests, balance, rebasage de #51 sur #50) ; PR UI #52 en revue croisée par `@aya04caty-source`. | porte de validation | franchie — ordre de fusion #44 → #45 → #46 → #42 → #50 → #51 respecté |
 | É4 | **e2e échec/rejeu** : le parcours d'échec de campagne n'a pas de test Playwright dédié (couvert par 23 tests domaine + vidéo scène 8). | mineure (amélioration) | recommandation pour une itération ultérieure |
 | É5 | **Marge d'équilibrage étroite** : Prudente 83,7 vs Active 82,8 ; titres rééquilibrés par #47 (domaine). | mineure (conforme PRD §11.3) | documenté dans l'ADR-0009 ; à surveiller pour une itération ultérieure |
 
@@ -118,16 +126,18 @@ Active/Prudente, J2 est gagnée par Active, J3 à J5 par Prudente. La marge glob
   documentation mis à jour (doublon de lien `docs/prompts/` retiré en revue croisée).
 - **Prompts** : `docs/prompts/M10-equilibrage-livraison.md` (#44), `M10-rapport.md` (#45, complété
   après correction du décompte d'ADR), `M10-video.md` (#46), `M10-verification.md` (cette PR),
-  `M10-video-refresh.md` (#48), `M10-titres-badges.md` (#47).
-- **ADR-0009** : addendum #47 (2026-12-24) sur les métriques dédiées et le profil de référence.
+  `M10-video-refresh.md` (#48), `M10-titres-badges.md` (#47, complété de la vérification interface).
+- **ADR-0009** : addendum #47 (2026-12-24) sur les métriques dédiées et le profil de référence ;
+  conséquences côté interface mises à jour avec la PR #52 (badges obtenus et manquants).
 
 ## 7. Conclusion — porte de validation M10
 
-Les vérifications automatisées et manuelles passent sur `develop` après fusions (#44, #45, #46) :
-lint, typecheck, 260 tests / 21 fichiers, build, 4 parcours e2e, `npm run balance` déterministe et
-conforme au PRD §11.3, Docker healthy en une commande et CI à 3 jobs verte. Le rapport (2 pages A4)
-et la vidéo (109,4 s, 720p) sont livrés, relus et fusionnés.
+Les vérifications automatisées et manuelles passent sur `develop` après fusions (#44, #45, #46,
+#49, #50, #51) et sur la PR #52 : lint, typecheck, 271 tests / 22 fichiers, build, 5 parcours e2e,
+`npm run balance` déterministe et conforme au PRD §11.3, Docker healthy en une commande et CI à
+3 jobs verte. Le rapport (2 pages A4) et la vidéo (109,42 s, 720p, rafraîchie post-#44) sont
+livrés, relus et fusionnés.
 
-La revue croisée des lots #38, #39, #40, #41 et #42 est franchie. La milestone M10 peut être déclarée
-close après fusion de cette PR ; les écarts É1 (#47) et É2 (#48) restent ouverts hors milestone comme
-dette documentée, sans bloquer la livraison M10.
+La revue croisée des lots #38, #39, #40, #41 et #42 est franchie. Les écarts É1 (#47) et É2 (#48)
+sont soldés : #48 est fermée depuis la fusion de la PR #50 ; #47 (domaine PR #51 fusionné,
+interface PR #52) est à fermer après fusion de la PR #52. La milestone M10 est fermée.

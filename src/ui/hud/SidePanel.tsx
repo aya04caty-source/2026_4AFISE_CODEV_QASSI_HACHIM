@@ -59,8 +59,8 @@ export function SidePanel({
   const campaignFailed = campaign?.status === 'failed'
   const campaignCompleted = campaign?.status === 'completed'
   const campaignReplaying = campaign?.replaying === true
-  // Un titre manquant n'est pas encore dans l'historique au moment du bilan :
-  // les cinq titres nominaux sont donc comparés à tous ceux déjà obtenus.
+  // Les cinq titres nominaux sont confrontés à l'historique de la campagne
+  // pour distinguer les badges déjà obtenus de ceux qui manquent.
   const earnedTitleIds = campaign?.history.map((item) => item.title) ?? []
   const earnedTitles = NOMINAL_TITLE_IDS.filter((title) => earnedTitleIds.includes(title))
   const missingTitles = NOMINAL_TITLE_IDS.filter((title) => !earnedTitleIds.includes(title))
