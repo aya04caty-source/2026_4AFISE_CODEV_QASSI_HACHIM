@@ -69,6 +69,13 @@ export interface DayConfig {
     readonly competence: number
     readonly speed: number
   }
+  /** Seuils de « retour à la normale » pour la mesure de résilience (PRD §8.1). */
+  readonly resilience: {
+    /** Taille de file maximale considérée comme normale. */
+    readonly normalMaxQueue: number
+    /** Satisfaction minimale des patients en file considérée comme normale. */
+    readonly normalMinSatisfaction: number
+  }
   readonly events: EventsConfig
 }
 
@@ -171,6 +178,10 @@ export const DAY_CONFIG: DayConfig = {
   backup: {
     competence: 60,
     speed: 60,
+  },
+  resilience: {
+    normalMaxQueue: 1,
+    normalMinSatisfaction: 70,
   },
   events: EVENTS_CONFIG,
 }

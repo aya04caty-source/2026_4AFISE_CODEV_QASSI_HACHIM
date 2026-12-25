@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { KpiView } from '@/domain/contracts'
 import { InvariantError } from '@/domain/core/errors'
-import { computeScore, gradeOf, normalize } from '@/domain/score/computeScore'
+import {
+  computeScore,
+  gradeOf,
+  normalize,
+  type ScoreTitleMetrics,
+} from '@/domain/score/computeScore'
 import { SCORE_CONFIG } from '@/domain/score/score.config'
 
 const PERFECT_KPIS: KpiView = {
@@ -16,6 +21,13 @@ const PERFECT_KPIS: KpiView = {
   dayResult: 3_000_000,
   staffFatigue: 0,
   occupancy: 0,
+}
+
+const PERFECT_TITLE_METRICS: ScoreTitleMetrics = {
+  coordination: 1,
+  recoveryMinutes: 0,
+  emergencySpend: 0,
+  majorNonConformities: 0,
 }
 
 describe('normalisation du score — M6', () => {
@@ -57,7 +69,7 @@ describe('normalisation du score — M6', () => {
 
 describe('calcul de l’IPC — M6', () => {
   it('donne exactement 100 quand les cinq piliers sont à 100', () => {
-    const score = computeScore(PERFECT_KPIS)
+    const score = computeScore(PERFECT_KPIS, PERFECT_TITLE_METRICS)
 
     expect(score.pillars.acces.value).toBe(100)
     expect(score.pillars.qualite.value).toBe(100)
@@ -71,7 +83,7 @@ describe('calcul de l’IPC — M6', () => {
   })
 
   it('applique la pénalité de négligence sous 30', () => {
-    const score = computeScore({ ...PERFECT_KPIS, satisfaction: 20 })
+    const score = computeScore({ ...PERFECT_KPIS, satisfaction: 20 }, PERFECT_TITLE_METRICS)
 
     expect(score.pillars.satisfaction.value).toBe(20)
     expect(score.weighted).toBe(84)
@@ -81,7 +93,7 @@ describe('calcul de l’IPC — M6', () => {
   })
 
   it('applique la pénalité de défaillance sous 15', () => {
-    const score = computeScore({ ...PERFECT_KPIS, satisfaction: 10 })
+    const score = computeScore({ ...PERFECT_KPIS, satisfaction: 10 }, PERFECT_TITLE_METRICS)
 
     expect(score.pillars.satisfaction.value).toBe(10)
     expect(score.weighted).toBe(82)
@@ -91,19 +103,27 @@ describe('calcul de l’IPC — M6', () => {
   })
 
   it('respecte les bornes sur des entrées extrêmes', () => {
-    const score = computeScore({
-      patientsSeen: 10,
-      patientsWaiting: 100,
-      patientsAbandoned: 10,
-      avgWaitMinutes: 120,
-      avgConsultMinutes: 60,
-      satisfaction: 0,
-      errorRate: 1,
-      cash: -500000,
-      dayResult: -500000,
-      staffFatigue: 100,
-      occupancy: 1,
-    })
+    const score = computeScore(
+      {
+        patientsSeen: 10,
+        patientsWaiting: 100,
+        patientsAbandoned: 10,
+        avgWaitMinutes: 120,
+        avgConsultMinutes: 60,
+        satisfaction: 0,
+        errorRate: 1,
+        cash: -500000,
+        dayResult: -500000,
+        staffFatigue: 100,
+        occupancy: 1,
+      },
+      {
+        coordination: 0,
+        recoveryMinutes: 240,
+        emergencySpend: 150000,
+        majorNonConformities: 2,
+      },
+    )
 
     expect(score.total).toBe(0)
     expect(score.grade).toBe('E')
@@ -112,19 +132,22 @@ describe('calcul de l’IPC — M6', () => {
   })
 
   it('ne récompense pas l’inaction : qualité nulle sans consultation (M10)', () => {
-    const score = computeScore({
-      patientsSeen: 0,
-      patientsWaiting: 0,
-      patientsAbandoned: 30,
-      avgWaitMinutes: 95,
-      avgConsultMinutes: 0,
-      satisfaction: 0,
-      errorRate: 0,
-      cash: 1_000_000,
-      dayResult: 0,
-      staffFatigue: 2,
-      occupancy: 0,
-    })
+    const score = computeScore(
+      {
+        patientsSeen: 0,
+        patientsWaiting: 0,
+        patientsAbandoned: 30,
+        avgWaitMinutes: 95,
+        avgConsultMinutes: 0,
+        satisfaction: 0,
+        errorRate: 0,
+        cash: 1_000_000,
+        dayResult: 0,
+        staffFatigue: 2,
+        occupancy: 0,
+      },
+      { ...PERFECT_TITLE_METRICS, coordination: 0.4 },
+    )
 
     expect(score.pillars.qualite.value).toBe(0)
     expect(score.pillars.acces.value).toBe(0)
@@ -132,25 +155,119 @@ describe('calcul de l’IPC — M6', () => {
     expect(score.total).toBeLessThan(20)
   })
 
-  it('expose le détail des piliers et les métriques de titre', () => {
-    const score = computeScore({ ...PERFECT_KPIS, occupancy: 1 })
+  it('expose le détail des piliers et les métriques de titre (PRD §8.1)', () => {
+    const score = computeScore(
+      { ...PERFECT_KPIS, occupancy: 1 },
+      {
+        coordination: 0.75,
+        recoveryMinutes: 30,
+        emergencySpend: 50000,
+        majorNonConformities: 1,
+      },
+    )
 
     expect(score.pillars.acces.kpis.attenteMoyenne).toBe(0)
     expect(score.pillars.qualite.kpis.tauxErreur).toBe(0)
     expect(score.pillars.viabilite.kpis.tresorerie).toBe(3_000_000)
-    expect(score.metrics.coordination).toBe(50)
-    expect(score.metrics.resilience).toBe(100)
-    expect(score.metrics.prudence).toBe(100)
+    expect(score.metrics.coordination).toBe(75)
+    expect(score.metrics.resilience).toBe(75)
+    expect(score.metrics.prudence).toBe(71.7)
   })
 
-  it('ne mute ni les KPI ni la configuration', () => {
+  it('calcule la coordination, la résilience et la prudence depuis les mesures brutes', () => {
+    const low = computeScore(
+      { ...PERFECT_KPIS, dayResult: 0 },
+      {
+        coordination: 0,
+        recoveryMinutes: 240,
+        emergencySpend: 150000,
+        majorNonConformities: 2,
+      },
+    )
+    const high = computeScore(PERFECT_KPIS, PERFECT_TITLE_METRICS)
+
+    expect(low.metrics.coordination).toBe(0)
+    expect(low.metrics.resilience).toBe(0)
+    // Marge 50, budget urgence 0, conformité 0 → moyenne 16,7.
+    expect(low.metrics.prudence).toBe(16.7)
+    expect(high.metrics.coordination).toBe(100)
+    expect(high.metrics.resilience).toBe(100)
+    expect(high.metrics.prudence).toBe(100)
+  })
+
+  it('attribue chacun des cinq titres nominaux au groupe de piliers le plus performant', () => {
+    const base: KpiView = {
+      ...PERFECT_KPIS,
+      avgWaitMinutes: 10,
+      satisfaction: 80,
+      staffFatigue: 30,
+      cash: 0,
+      dayResult: 0,
+    }
+    const titleFor = (kpis: KpiView, metrics: ScoreTitleMetrics): string =>
+      computeScore(kpis, metrics).title
+
+    expect(
+      titleFor(base, { ...PERFECT_TITLE_METRICS, coordination: 1 }),
+    ).toBe('chef_orchestre')
+    expect(
+      titleFor(base, { ...PERFECT_TITLE_METRICS, coordination: 0.8 }),
+    ).toBe('as_imprevu')
+    expect(
+      titleFor(
+        { ...PERFECT_KPIS, cash: 0, dayResult: 0, staffFatigue: 80 },
+        {
+          coordination: 0.8,
+          recoveryMinutes: 240,
+          emergencySpend: 0,
+          majorNonConformities: 0,
+        },
+      ),
+    ).toBe('champion_patients')
+    expect(
+      titleFor(
+        { ...PERFECT_KPIS, satisfaction: 70, cash: 0, dayResult: 0 },
+        {
+          coordination: 0.8,
+          recoveryMinutes: 240,
+          emergencySpend: 0,
+          majorNonConformities: 0,
+        },
+      ),
+    ).toBe('gardien_equipe')
+    expect(
+      titleFor(
+        { ...PERFECT_KPIS, satisfaction: 70, staffFatigue: 30 },
+        {
+          coordination: 0.8,
+          recoveryMinutes: 240,
+          emergencySpend: 0,
+          majorNonConformities: 0,
+        },
+      ),
+    ).toBe('gestionnaire_prudent')
+  })
+
+  it('refuse une mesure de titre non finie', () => {
+    expect(() =>
+      computeScore(PERFECT_KPIS, {
+        ...PERFECT_TITLE_METRICS,
+        coordination: Number.NaN,
+      }),
+    ).toThrow(InvariantError)
+  })
+
+  it('ne mute ni les KPI, ni les mesures de titre, ni la configuration', () => {
     const kpis = { ...PERFECT_KPIS, satisfaction: 20 }
+    const metrics = { ...PERFECT_TITLE_METRICS, coordination: 0.5 }
     const before = JSON.stringify(kpis)
+    const metricsBefore = JSON.stringify(metrics)
     const configBefore = JSON.stringify(SCORE_CONFIG)
 
-    computeScore(kpis)
+    computeScore(kpis, metrics)
 
     expect(JSON.stringify(kpis)).toBe(before)
+    expect(JSON.stringify(metrics)).toBe(metricsBefore)
     expect(JSON.stringify(SCORE_CONFIG)).toBe(configBefore)
   })
 

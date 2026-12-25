@@ -87,6 +87,9 @@ const CSV_HEADERS = [
   'ipc',
   'grade',
   'title',
+  'coordination',
+  'resilience',
+  'prudence',
   'acces',
   'qualite',
   'satisfaction',
@@ -121,6 +124,9 @@ function resultToCsvRows(result: BalanceCampaignResult): string[] {
       day.ipc,
       day.grade,
       day.title,
+      day.coordination,
+      day.resilience,
+      day.prudence,
       day.pillars.acces,
       day.pillars.qualite,
       day.pillars.satisfaction,
@@ -278,6 +284,16 @@ function buildSummary(
     )
   }
   lines.push('')
+  lines.push('## Métriques de titres (PRD §8.1)')
+  lines.push('')
+  lines.push('| Stratégie | Coordination | Résilience | Prudence |')
+  lines.push('|---|---:|---:|---:|')
+  for (const summary of summaries) {
+    lines.push(
+      `| ${strategyName(summary.strategy)} | ${formatNumber(summary.averageCoordination)} | ${formatNumber(summary.averageResilience)} | ${formatNumber(summary.averagePrudence)} |`,
+    )
+  }
+  lines.push('')
   lines.push('## Vérifications PRD §11.2–11.3')
   lines.push('')
   lines.push(
@@ -318,7 +334,7 @@ function buildSummary(
   lines.push('## Détail des stratégies')
   lines.push('')
   lines.push(
-    '> Les titres restent attribués par l’implémentation provisoire M6 (ADR-0005) ; leur répartition est indicative (voir ADR-0009).',
+    '> Titres attribués par les métriques PRD §8.1 (coordination, résilience, prudence) comparées au profil de référence de `TITLE_CONFIG` (ADR-0009).',
   )
   lines.push('')
   lines.push('- **Passive** : démarre les journées et avance le temps, sans aucune action.')

@@ -72,11 +72,29 @@ export const SCORE_CONFIG = {
       [80, 30],
       [100, 0],
     ],
-    occupation: [
+    // Temps moyen (minutes) de retour à la normale après le pic d'un événement.
+    resilience: [
       [0, 100],
-      [0.7, 80],
-      [1, 50],
-      [1.5, 0],
+      [10, 95],
+      [20, 85],
+      [30, 75],
+      [60, 50],
+      [120, 25],
+      [240, 0],
+    ],
+    // Dépenses exceptionnelles de la journée : 1 réparation = 200 €, 1 renfort = 500 €.
+    budgetUrgence: [
+      [0, 100],
+      [20000, 100],
+      [50000, 75],
+      [100000, 40],
+      [150000, 0],
+    ],
+    // Échecs au contrôle surprise : 0, 1 ou 2 non-conformités majeures.
+    nonConformites: [
+      [0, 100],
+      [1, 40],
+      [2, 0],
     ],
   },
 } as const satisfies ScoreConfig
@@ -93,4 +111,15 @@ export const GRADE_THRESHOLDS: readonly { readonly min: number; readonly grade: 
 /** Seuil sous lequel la journée reçoit le titre `journee_noire` (PRD §8.2). */
 export const TITLE_CONFIG = {
   journeeNoireThreshold: 40,
+  /**
+   * Profil de référence du scénario (PRD §8.2) : chaque groupe de piliers est
+   * comparé à cette base, et le titre récompense le plus fort écart positif.
+   */
+  reference: {
+    chef_orchestre: 70,
+    as_imprevu: 70,
+    champion_patients: 70,
+    gardien_equipe: 70,
+    gestionnaire_prudent: 70,
+  },
 } as const

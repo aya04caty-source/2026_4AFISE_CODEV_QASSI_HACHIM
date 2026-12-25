@@ -1,6 +1,8 @@
 import type {
+  Centimes,
   Grade,
   KpiView,
+  Minutes,
   PillarScore,
   ScoreBreakdown,
   ScoreConfig,
@@ -114,8 +116,21 @@ function buildPillar(value: number, weight: number, kpis: Record<string, number>
   return { value: round1(value), weight, kpis }
 }
 
+/** Mesures brutes de la journée servant aux titres (PRD §8.1). */
+export interface ScoreTitleMetrics {
+  /** `1 - (temps morts + conflits de salle) / temps total`, borné à [0, 1]. */
+  readonly coordination: number
+  /** Temps moyen de retour à la normale après un pic d'événement, en minutes. */
+  readonly recoveryMinutes: Minutes
+  /** Dépenses exceptionnelles engagées dans la journée, en centimes. */
+  readonly emergencySpend: Centimes
+  /** Nombre d'échecs au contrôle de conformité de la journée. */
+  readonly majorNonConformities: number
+}
+
 export function computeScore(
   kpis: KpiView,
+  titleMetrics: ScoreTitleMetrics,
   config: ScoreConfig = SCORE_CONFIG,
 ): ScoreBreakdown {
   assertFinite(kpis.avgWaitMinutes, "Attente moyenne")
@@ -126,6 +141,10 @@ export function computeScore(
   assertFinite(kpis.dayResult, 'Résultat de la journée')
   assertFinite(kpis.staffFatigue, 'Fatigue moyenne')
   assertFinite(kpis.occupancy, "Occupation de la salle d'attente")
+  assertFinite(titleMetrics.coordination, 'Coordination')
+  assertFinite(titleMetrics.recoveryMinutes, 'Temps de rétablissement')
+  assertFinite(titleMetrics.emergencySpend, "Budget d'urgence")
+  assertFinite(titleMetrics.majorNonConformities, 'Non-conformités')
 
   const seen = Math.max(0, kpis.patientsSeen)
   const abandoned = Math.max(0, kpis.patientsAbandoned)
@@ -173,15 +192,28 @@ export function computeScore(
 
   const total = round1(clamp(weighted * penalty, 0, 100))
 
-  const coordination = round1(
-    normalize(clamp(kpis.occupancy, 0, 1.5), thresholdFor(config, 'occupation')),
-  )
+  const coordination = round1(clamp(titleMetrics.coordination, 0, 1) * 100)
   const resilience = round1(
-    normalize(kpis.avgWaitMinutes, thresholdFor(config, 'attenteMoyenne')),
+    normalize(
+      Math.max(0, titleMetrics.recoveryMinutes),
+      thresholdFor(config, 'resilience'),
+    ),
   )
-  const prudence = viabilite
+  const prudence = round1(
+    (normalize(kpis.dayResult, thresholdFor(config, 'margeJour')) +
+      normalize(
+        Math.max(0, titleMetrics.emergencySpend),
+        thresholdFor(config, 'budgetUrgence'),
+      ) +
+      normalize(
+        Math.max(0, titleMetrics.majorNonConformities),
+        thresholdFor(config, 'nonConformites'),
+      )) /
+      3,
+  )
 
-  const candidates: readonly (readonly [TitleId, number])[] = [
+  type NominalTitleId = Exclude<TitleId, 'journee_noire'>
+  const candidates: readonly (readonly [NominalTitleId, number])[] = [
     ['chef_orchestre', coordination],
     ['as_imprevu', resilience],
     ['champion_patients', (acces + satisfaction) / 2],
@@ -192,8 +224,9 @@ export function computeScore(
   let title: TitleId = 'chef_orchestre'
   let best = Number.NEGATIVE_INFINITY
   for (const [candidate, value] of candidates) {
-    if (value > best) {
-      best = value
+    const deviation = value - TITLE_CONFIG.reference[candidate]
+    if (deviation > best) {
+      best = deviation
       title = candidate
     }
   }

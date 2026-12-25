@@ -74,4 +74,39 @@ describe('harnais d’équilibrage M10', () => {
     expect(strategiesLeadingEveryDay(summaries)).toEqual([])
     expect(Object.keys(dayLeaders(summaries)).length).toBe(5)
   })
+
+  it('mesure coordination/résilience et attribue les 5 titres nominaux (PRD §8.2)', () => {
+    const results = runBalanceCampaigns(SEEDS, BALANCE_STRATEGIES)
+    const summaries = summarizeBalance(results)
+    const passive = summaries.find((summary) => summary.strategy === 'passive')
+    const active = summaries.find((summary) => summary.strategy === 'active')
+    const prudent = summaries.find((summary) => summary.strategy === 'prudent')
+
+    expect(passive?.dailyTitleCounts.journee_noire).toBe(passive?.daysPlayed)
+    expect(active?.averageCoordination).toBeGreaterThan(
+      (passive?.averageCoordination ?? 100) + 30,
+    )
+    expect(prudent?.averageCoordination).toBeGreaterThan(80)
+
+    const nominal = [
+      'chef_orchestre',
+      'as_imprevu',
+      'champion_patients',
+      'gardien_equipe',
+      'gestionnaire_prudent',
+    ] as const
+    for (const title of nominal) {
+      const count = summaries.reduce(
+        (total, summary) => total + summary.dailyTitleCounts[title],
+        0,
+      )
+      expect(count, `titre ${title}`).toBeGreaterThan(0)
+    }
+    expect(
+      summaries.reduce(
+        (total, summary) => total + summary.dailyTitleCounts.journee_noire,
+        0,
+      ),
+    ).toBeGreaterThan(0)
+  })
 })
