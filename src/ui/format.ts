@@ -54,6 +54,18 @@ export const TITLE_LABELS: Readonly<Record<TitleId, string>> = {
   journee_noire: 'Journée noire',
 }
 
+/**
+ * Titres nominaux collectionnables (PRD §8.2), dans l'ordre d'affichage de la campagne.
+ * `journee_noire` est un titre d'échec : il n'entre pas dans les badges à collectionner.
+ */
+export const NOMINAL_TITLE_IDS: readonly Exclude<TitleId, 'journee_noire'>[] = [
+  'chef_orchestre',
+  'as_imprevu',
+  'champion_patients',
+  'gardien_equipe',
+  'gestionnaire_prudent',
+]
+
 export const PHASE_LABELS: Readonly<Record<string, string>> = {
   arriving: 'arrive',
   reception: 'à l’accueil',
