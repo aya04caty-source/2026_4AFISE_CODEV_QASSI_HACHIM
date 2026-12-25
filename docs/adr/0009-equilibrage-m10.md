@@ -1,7 +1,7 @@
 # ADR-0009 — Équilibrage M10 : harnais batch, KPI honnêtes et arbitrage chiffré
 
-- **Statut** : accepté (vérification M10 — PR #44 et #42 ; addendum titres #47)
-- **Date** : 2026-12-22, addendum 2026-12-24
+- **Statut** : accepté (vérification M10 — PR #44 et #42 ; addendum titres #47, domaine PR #51, interface PR #52)
+- **Date** : 2026-12-22, addendum 2026-12-24, complément interface 2026-12-25
 - **Décideurs** : QASSI, HACHIM
 
 ## Contexte
@@ -101,9 +101,10 @@ Graines `20261222` à `22251073` (pas `104729`), résultats complets dans
 
 ## Addendum #47 — titres attribués par les métriques du PRD §8.1
 
-**Date :** 2026-12-24. **Périmètre :** partie domaine de l’issue #47 (la partie interface — badges
-obtenus et manquants — reste portée par QASSI). Les résultats d’IPC, d’échecs et de piliers
-ci-dessus sont **inchangés** : seules les métriques de titre et l’attribution changent.
+**Date :** 2026-12-24, complété le 2026-12-25 pour la partie interface (PR #52). **Périmètre :**
+issue #47 — domaine (PR #51) et interface (badges obtenus et manquants, QASSI). Les résultats
+d’IPC, d’échecs et de piliers ci-dessus sont **inchangés** : seules les métriques de titre et
+l’attribution changent.
 
 ### Décision
 
@@ -166,5 +167,7 @@ bien-être, l’active la coordination et la prudence budgétaire.
   sections précédentes restent valides.
 - Toute modification future de `day-metrics.ts`, `score.config.ts`, `day.config.ts` ou
   `balance.config.ts` doit être suivie d’un nouveau `npm run balance`.
-- Reste ouvert côté interface : l’écran de campagne n’affiche encore que les titres obtenus ;
-  l’affichage des badges manquants (§8.2) est suivi dans #47 (propriétaire QASSI).
+- Côté interface (PR #52, QASSI), l’écran de campagne affiche les cinq badges nominaux en
+  distinguant les obtenus et ceux qui manquent (`SidePanel.tsx`, `NOMINAL_TITLE_IDS` /
+  `TITLE_LABELS`, styles `.title-badge`, e2e `campaign.spec.ts`) ; `journee_noire` reste exclue
+  des badges collectionnables.
