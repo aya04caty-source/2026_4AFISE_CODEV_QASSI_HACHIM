@@ -60,7 +60,8 @@ En fin de journée, le jeu attribue un titre selon **votre façon de gérer** :
 | Gardien de l'équipe | personnel préservé |
 | Gestionnaire prudent | budget maîtrisé |
 
-Les cinq titres se collectionnent au fil de la campagne.
+Les cinq titres se collectionnent au fil de la campagne ; le bilan de campagne affiche les badges
+obtenus et ceux qui manquent (le titre d'échec « Journée noire » n'est pas un badge).
 
 ---
 

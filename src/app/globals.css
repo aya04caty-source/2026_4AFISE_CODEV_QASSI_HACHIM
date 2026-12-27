@@ -397,6 +397,39 @@ button[data-active='true'] {
   border-top: 1px solid #212a36;
 }
 
+.campaign-badges {
+  margin-top: 10px;
+  display: grid;
+  gap: 4px;
+}
+
+.badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.title-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid #166534;
+  background: #10231a;
+  color: #86efac;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.title-badge.missing {
+  border-style: dashed;
+  border-color: var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .briefing {
   border-color: #115e59;
 }

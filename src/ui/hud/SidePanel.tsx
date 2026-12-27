@@ -5,6 +5,7 @@ import {
   ELIGIBLE_ROLES,
   EQUIPMENT_LABELS,
   FAILURE_LABELS,
+  NOMINAL_TITLE_IDS,
   PILLAR_LABELS,
   PILLAR_ORDER,
   PHASE_LABELS,
@@ -58,12 +59,11 @@ export function SidePanel({
   const campaignFailed = campaign?.status === 'failed'
   const campaignCompleted = campaign?.status === 'completed'
   const campaignReplaying = campaign?.replaying === true
-  const earnedTitles =
-    campaign === undefined
-      ? []
-      : [...new Set(campaign.history.map((item) => item.title))].map(
-          (title) => TITLE_LABELS[title],
-        )
+  // Les cinq titres nominaux sont confrontés à l'historique de la campagne
+  // pour distinguer les badges déjà obtenus de ceux qui manquent.
+  const earnedTitleIds = campaign?.history.map((item) => item.title) ?? []
+  const earnedTitles = NOMINAL_TITLE_IDS.filter((title) => earnedTitleIds.includes(title))
+  const missingTitles = NOMINAL_TITLE_IDS.filter((title) => !earnedTitleIds.includes(title))
   const patientById = new Map(snapshot.patients.map((patient) => [patient.id, patient]))
   const eligibleStaff =
     selected === null
@@ -178,11 +178,48 @@ export function SidePanel({
                 <span>Note finale</span>
                 <strong data-testid="campaign-final">{campaign.finalScore ?? 0}</strong>
               </div>
-              {earnedTitles.length > 0 ? (
-                <p className="muted" data-testid="campaign-titles">
-                  Titres obtenus ({earnedTitles.length}) : {earnedTitles.join(' · ')}
-                </p>
-              ) : null}
+              <div className="campaign-badges" data-testid="campaign-titles">
+                <span className="action-label">
+                  Badges obtenus ({earnedTitles.length}/5)
+                </span>
+                <ul className="badge-list" data-testid="campaign-earned-titles">
+                  {earnedTitles.length > 0 ? (
+                    earnedTitles.map((title) => (
+                      <li
+                        className="title-badge"
+                        key={title}
+                        data-testid={`badge-earned-${title}`}
+                      >
+                        {TITLE_LABELS[title]}
+                      </li>
+                    ))
+                  ) : (
+                    <li className="muted" data-testid="badge-earned-none">
+                      Aucun titre nominal obtenu
+                    </li>
+                  )}
+                </ul>
+                <span className="action-label">
+                  Badges manquants ({missingTitles.length}/5)
+                </span>
+                <ul className="badge-list" data-testid="campaign-missing-titles">
+                  {missingTitles.length > 0 ? (
+                    missingTitles.map((title) => (
+                      <li
+                        className="title-badge missing"
+                        key={title}
+                        data-testid={`badge-missing-${title}`}
+                      >
+                        {TITLE_LABELS[title]}
+                      </li>
+                    ))
+                  ) : (
+                    <li className="muted" data-testid="badge-missing-none">
+                      Tous les titres nominaux sont obtenus
+                    </li>
+                  )}
+                </ul>
+              </div>
             </div>
           ) : null}
           {campaign !== undefined && campaign.history.length > 0 ? (
