@@ -28,6 +28,8 @@
   .subtitle { font-size: 10.2pt; color: #475569; margin-bottom: 1.2mm; }
   .meta { font-size: 8.4pt; color: #64748b; border-bottom: 2px solid #0f766e; padding-bottom: 2mm; margin-bottom: 1mm; }
   .lead { background: #f0fdfa; border-left: 3px solid #0f766e; padding: 1.8mm 2.4mm; margin: 2mm 0; }
+  .video-link { font-size: 9.4pt; margin: 1.4mm 0 2mm; }
+  .placeholder { background: #fef3c7; border: 0.6px dashed #d97706; padding: 0.2mm 1mm; color: #92400e; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
   table { width: 100%; border-collapse: collapse; margin: 1.2mm 0 2mm; font-size: 8.4pt; }
   th, td { border: 0.6px solid #cbd5e1; padding: 1.1mm 1.5mm; vertical-align: top; }
@@ -49,6 +51,7 @@
 <h1>Clinique sous pression</h1>
 <p class="subtitle">Jeu sérieux de simulation et de gestion d’une maison de santé pluriprofessionnelle</p>
 <p class="meta">Projet 4AFISE — Human-AI Co-development · Équipe QASSI &amp; HACHIM · Rendu 28 décembre 2026 · Rapport M10</p>
+<p class="video-link"><strong>Vidéo de démonstration :</strong> <span class="placeholder">[COLLER LE LIEN ICI]</span></p>
 
 <div class="lead">
   <strong>À retenir.</strong> Le jeu fait éprouver la tension entre accès aux soins, qualité, satisfaction,
@@ -62,9 +65,9 @@
   <em>Clinique sous pression</em> place le joueur à la tête d’une maison de santé française. Une partie
   couvre une journée de 8 h (1 tick = 1 minute) ; une campagne relie cinq journées (lundi → vendredi) au
   cours desquelles trésorerie, fatigue, matériel et réputation se transmettent. Le joueur affecte les
-  patients aux professionnels et aux salles, priorise la file, ouvre des salles, répare les équipements ou
-  appelle un renfort. Chaque levier a un coût différé : accélérer augmente l’attente et la fatigue, garder
-  des créneaux tampons réduit le débit.
+  patients aux professionnels et aux salles, priorise la file, reporte des patients et répare les
+  équipements. Chaque levier a un coût différé : accélérer augmente l’attente et la fatigue, garder des
+  créneaux tampons réduit le débit.
 </p>
 <div class="grid">
   <div>
@@ -96,7 +99,56 @@
   graine et même séquence d’actions donnent le même état final.
 </p>
 
-<h2>2. Architecture et démarche de co-développement</h2>
+<h2>2. Contrôles et modélisation du domaine</h2>
+<p>
+  Le joueur observe le cabinet sur un plan 2D vu de dessus et agit depuis le panneau latéral. Il peut
+  mettre la simulation en pause à tout moment pour décider sans perdre de temps simulé.
+</p>
+<table class="keep">
+  <tr><th>Action</th><th>Commande</th><th>Effet et contrepartie</th></tr>
+  <tr><td>Démarrer / fermer la journée</td><td>boutons</td><td>la fermeture anticipée fait partir les patients en attente, comptés comme abandons</td></tr>
+  <tr><td>Pause / reprise</td><td>Espace ou bouton</td><td>fige le temps simulé</td></tr>
+  <tr><td>Vitesse ×1, ×2, ×4</td><td>touches 1, 2, 4 ou boutons</td><td>à ×1, une minute simulée dure une seconde</td></tr>
+  <tr><td>Sélectionner un patient</td><td>clic sur le plan ou dans la file</td><td>affiche son état, sa patience et les actions possibles</td></tr>
+  <tr><td>Changer la priorité</td><td>boutons de priorité</td><td>réordonne la file, donc fait attendre d’autres patients</td></tr>
+  <tr><td>Affecter à un professionnel</td><td>bouton à son nom</td><td>lance la consultation ; le professionnel devient indisponible</td></tr>
+  <tr><td>Reporter un patient</td><td>bouton</td><td>libère la file, mais coûte 2 points de réputation</td></tr>
+  <tr><td>Réparer un équipement</td><td>bouton</td><td>200 € et 30 minutes de délai</td></tr>
+  <tr><td>Rejouer la journée</td><td>bouton</td><td>même graine ; un rejeu libre ne remplace pas la première réussite</td></tr>
+</table>
+<p class="small">
+  La file ne se vide jamais seule : sans décision du joueur, aucun patient n’est pris en charge.
+</p>
+<div class="grid">
+  <div>
+    <h3>Entités et processus</h3>
+    <ul class="small">
+      <li><strong>Patient :</strong> âge, motif, priorité, patience et satisfaction.</li>
+      <li><strong>Professionnel :</strong> rôle, compétence, vitesse et fatigue. L’équipe compte deux médecins, une infirmière, une secrétaire et un technicien.</li>
+      <li><strong>Salle :</strong> accueil, salle d’attente de 12 places, deux cabinets, salle d’examen, laboratoire et caisse.</li>
+      <li><strong>Équipement :</strong> ECG, échographe et analyseur.</li>
+    </ul>
+    <p class="small">
+      Le motif est une catégorie d’organisation (consultation, suivi chronique, vaccination, examen, urgence
+      légère), jamais une pathologie. Un patient suit le parcours : arrivée → accueil → attente →
+      consultation → examen éventuel → facturation → départ. Les arrivées dépendent de l’heure, avec un pic
+      entre 8 h et 10 h, et de la réputation du cabinet. La durée d’une consultation dépend du motif, de la
+      vitesse et de la fatigue du professionnel ; le risque d’erreur dépend de sa compétence et de sa fatigue.
+    </p>
+  </div>
+  <div>
+    <h3>Contraintes</h3>
+    <ul class="small">
+      <li>Un professionnel et un cabinet ne prennent qu’un patient à la fois.</li>
+      <li>Chaque motif exige un rôle compatible.</li>
+      <li>Un équipement en panne bloque les examens qui en dépendent.</li>
+      <li>Un patient dont la patience est épuisée abandonne.</li>
+      <li>Un professionnel de l’équipe dont la fatigue atteint 80 en fin de journée démissionne.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>3. Architecture et démarche de co-développement</h2>
 <p>
   L’application est 100 % cliente, sans backend ni base de données. La règle de dépendance est unique :
   <code>src/app/</code> et <code>src/ui/</code> (React + Canvas 2D) ne lisent que des <code>Snapshot</code>
@@ -112,22 +164,30 @@
 </table>
 <p>
   Le co-développement humain–IA repose sur des règles explicites : une branche courte par milestone et par
-  propriétaire, des PR de moins de 400 lignes vers <code>develop</code>, une revue croisée obligatoire avant
-  squash merge, des fichiers protégés (<code>package.json</code>, contrat, configurations, store), un prompt
-  structuré archivé par tâche dans <code>docs/prompts/</code>, une décision structurante par ADR
-  (9 ADR de M0 à M10), et <strong>aucune sortie d’IA acceptée sans vérification</strong> (tests, exécution,
-  inspection ou revue humaine). Les règles d’architecture sont outillées par ESLint et par la CI.
+  propriétaire, un objectif de PR de moins de 400 lignes vers <code>develop</code>, une règle de revue
+  croisée avant squash merge, des fichiers protégés (<code>package.json</code>, contrat, configurations,
+  store), un prompt structuré archivé par tâche dans <code>docs/prompts/</code>, une décision structurante
+  par ADR (9 ADR de M0 à M10), et <strong>aucune sortie d’IA acceptée sans vérification</strong> (tests,
+  exécution, inspection ou revue humaine). Les règles d’architecture sont outillées par ESLint et par la CI.
+</p>
+<h3>Retour critique sur la démarche</h3>
+<p>
+  La règle des PR de moins de 400 lignes n’a pas été tenue : plusieurs PR dépassent 1 000 lignes, dont celle
+  du MVP (environ 3 000 lignes ajoutées). De plus, 9 PR sur les 21 premières ont été fusionnées sans revue
+  formelle sur GitHub. Nous avons ensuite rendu les revues plus systématiques. Celle de M8 a montré leur
+  utilité : elle a révélé que la contagion de la vague de grippe ne pouvait jamais se déclencher, malgré des
+  tests au vert. Nous l’avons corrigée et couverte par un test.
 </p>
 
-<h2 class="page-break">3. Vérifications et résultats d’équilibrage M10</h2>
+<h2>4. Vérifications et résultats d’équilibrage M10</h2>
 <div class="grid">
   <div>
     <h3>Vérifications automatisées</h3>
     <ul>
       <li><code>npm run lint</code> et <code>npm run typecheck</code> : OK.</li>
-      <li><code>npm run test</code> : <strong>260 tests / 21 fichiers</strong> (domaine, déterminisme, score, campagne, harnais).</li>
-      <li><code>npm run test:e2e</code> : <strong>4 parcours Playwright</strong> (journée M7, panne ECG J3 + réparation, campagne J1→J2 + rechargement, rejeu libre).</li>
-      <li><code>npm run build</code> : build Next.js production OK (route <code>/</code> 24,6 kB, First Load JS 127 kB).</li>
+      <li><code>npm run test</code> : <strong>271 tests / 22 fichiers</strong> (domaine, déterminisme, score, campagne, harnais).</li>
+      <li><code>npm run test:e2e</code> : <strong>5 parcours Playwright</strong> (journée M7, panne ECG J3 + réparation, campagne J1→J2 + rechargement, rejeu libre, badges de campagne).</li>
+      <li><code>npm run build</code> : build Next.js production OK (route <code>/</code> 25,9 kB, First Load JS 129 kB).</li>
       <li><code>docker compose up --build -d --wait</code> : conteneur <code>healthy</code>, HTTP 200, utilisateur non-root <code>nextjs</code> (UID 1001), persistance <code>localStorage</code> après rechargement.</li>
       <li>CI GitHub Actions : 3 jobs sans secret (<code>quality</code>, <code>e2e</code>, <code>docker</code>).</li>
     </ul>
@@ -166,7 +226,7 @@
   J1 Active/Prudente, J2 Active, J3–J5 Prudente.
 </p>
 
-<h2>4. Difficultés rencontrées et corrections</h2>
+<h2>5. Difficultés rencontrées et corrections</h2>
 <ul>
   <li><strong>KPI qui récompensaient l’inaction.</strong> La passive obtenait qualité 100 (0 erreur sur 0
     consultation) et satisfaction 100 (aucun échantillon), soit 43,6 d’IPC sans voir un patient. Corrigé
@@ -182,17 +242,17 @@
   <li><strong>Rejeu et première réussite (M9).</strong> Un rejeu réussi ne doit pas écraser la première
     réussite de la journée : <code>lockedDayState</code> conserve l’état verrouillé qui alimente
     l’historique, la note finale et la transmission vers J+1.</li>
-  <li><strong>Limite connue.</strong> Les titres restent attribués par l’implémentation provisoire M6
-    (coordination dérivée de l’occupation en fin de journée, souvent nulle), ce qui favorise
-    <em>Chef d’orchestre</em>. La limite est documentée dans l’ADR-0009 et tracée pour un correctif dédié.</li>
+  <li><strong>Attribution des titres.</strong> Le titre <em>Chef d’orchestre</em> était attribué presque
+    toujours. Des mesures dédiées de coordination, de résilience et de prudence ont corrigé ce défaut
+    (issue 47).</li>
 </ul>
 
-<h2>5. Livrables et références</h2>
+<h2>6. Livrables et références</h2>
 <p class="small">
   <span class="tag">Livrables</span> application Next.js, image Docker standalone, CI, PRD, modèle de domaine,
   9 ADR, prompts archivés, harnais et résultats d’équilibrage (<code>docs/balance/</code>), rapport PDF
   (<code>rapport/rapport-m10.pdf</code>) et vidéo de démonstration de 90–120 s
-  (<code>rapport/video-demonstration-m10.mp4</code>).
+  (<code>rapport/video-demonstration-m10.mp4</code>, lien en ligne : <span class="placeholder">[COLLER LE LIEN ICI]</span>).
 </p>
 <ol class="refs">
   <li><code>docs/prd.md</code> — spécification produit (boucle de jeu, score, événements, titres, critères §11).</li>

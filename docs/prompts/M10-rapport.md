@@ -20,7 +20,8 @@ résultats d’équilibrage, difficultés et corrections, références.
 - Document lisible en 2–3 pages A4, source versionnée à côté du PDF.
 - Aucun contenu médical ; la limite « le jeu ne pose aucun diagnostic » est explicite.
 - Chiffres alignés sur les vérifications réelles (tests, e2e, build, Docker, balance 20 graines).
-- Ne pas masquer la limite connue des titres (ADR-0009).
+- Mentionner la correction de l’attribution des titres (issue #47, ADR-0009) sans présenter d’ancienne
+  limite comme encore ouverte.
 - Ne pas modifier `src/`, `tests/`, `contracts/` ; livrable documentaire uniquement.
 
 ## Format attendu
@@ -36,11 +37,13 @@ résultats d’équilibrage, difficultés et corrections, références.
 - [x] Cinq piliers, système de score, événements, titres et états d’échec expliqués.
 - [x] Architecture (domaine pur déterministe, moteur, UI, contrat gelé, persistance) et démarche
       de co-développement (rôles, prompts, revues croisées, ADR) décrites.
-- [x] Vérifications (260 tests/21 fichiers, 4 e2e, build, Docker healthy, CI) et résultats
+- [x] Vérifications (271 tests/22 fichiers, 5 e2e, build, Docker healthy, CI) et résultats
       d’équilibrage M10 (passive 16,6 ; active 82,8 ; prudente 83,7 ; pas de domination piliers ni
       journées) consignés.
 - [x] Difficultés et corrections documentées (KPI d’inaction, paliers/leviers, contagion de la
-      vague de grippe, rejeu/première réussite, limite des titres).
+      vague de grippe, rejeu/première réussite, attribution des titres corrigée par l’issue 47).
+- [x] Contrôles et mécanismes d’interaction, modélisation du domaine et retour critique sur la
+      démarche ajoutés ; emplacement du lien vidéo (en-tête et livrables) présent.
 - [x] Références PRD, modèle de domaine, ADR, prompts et livrables.
 
 ## Vérification consignée (2026-12-22)
@@ -51,4 +54,20 @@ résultats d’équilibrage, difficultés et corrections, références.
   et le PDF.
 - Relecture visuelle : tableau des résultats et encadré « à retenir » non coupés, accents et
   symboles français corrects.
+- Aucun fichier de code modifié par ce lot.
+
+## Mise à jour du 27 décembre 2026
+
+- Corrections de fond : actions réellement disponibles dans l’interface (retrait de « ouvrir des
+  salles » et « appeler un renfort », ajout du report de patient), objectif de PR et règle de revue
+  croisée, chiffres de vérification post-PR #52 (271 tests / 22 fichiers, 5 e2e, route `/` 25,9 kB,
+  First Load JS 129 kB), titre corrigé par l’issue #47.
+- Ajouts : lien vidéo (en-tête et section livrables, placeholder à remplacer par le lien de mise en
+  ligne), contrôles et mécanismes d’interaction, modélisation du domaine, retour critique sur la
+  démarche (9 PR sur les 21 premières fusionnées sans revue formelle sur GitHub).
+- PDF régénéré avec Microsoft Edge headless (Playwright `page.pdf`, A4, impression des fonds) :
+  `rapport/rapport-m10.pdf`, **3 pages**, 117 621 octets. Aperçu HTML contrôlé (2447 px de haut à
+  794 px de large) : aucun tableau coupé, accents corrects.
+- Point de relecture pour Meryem : valider le retour critique sur la démarche, qui parle en leur nom,
+  et remplacer les deux occurrences `[COLLER LE LIEN ICI]` par le lien vidéo publié.
 - Aucun fichier de code modifié par ce lot.

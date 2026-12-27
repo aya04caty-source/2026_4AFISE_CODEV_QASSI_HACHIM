@@ -115,7 +115,7 @@ Aucune variable d'environnement ni secret n'est requis.
 
 ### Livrables M10
 
-- **Rapport de projet** (PDF 2 pages A4) : [`rapport/rapport-m10.pdf`](rapport/rapport-m10.pdf)
+- **Rapport de projet** (PDF 3 pages A4) : [`rapport/rapport-m10.pdf`](rapport/rapport-m10.pdf)
   (source : [`rapport/rapport-m10.html`](rapport/rapport-m10.html)).
 - **Vidéo de démonstration** (1 min 49 s, 1280×720, H.264/AAC, voix off et sous-titres français) :
   [`rapport/video-demonstration-m10.mp4`](rapport/video-demonstration-m10.mp4) —
