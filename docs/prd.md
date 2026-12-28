@@ -82,18 +82,22 @@ Au-delà du jour 5, un mode libre permet de rejouer n'importe quelle journée av
 
 ## 4. Contrôles
 
-| Action | Souris / clavier |
-|---|---|
-| Sélectionner un patient | clic sur son sprite |
-| Affecter un patient à un professionnel | glisser-déposer patient → professionnel |
-| Changer la priorité dans la file | glisser-déposer dans la file d'attente |
-| Ouvrir / fermer une salle | clic sur la salle puis bouton |
-| Réparer un équipement | clic sur l'équipement puis « Réparer » |
-| Appeler un remplaçant | bouton « Renfort » (coût immédiat) |
-| Reporter un patient | clic droit sur le patient → « Reporter » |
-| Pause / reprendre | `Espace` |
-| Vitesse | `1` `2` `4` |
-| Terminer la journée | bouton « Fermer le cabinet » |
+> **Version livrée.** La colonne « Version livrée » compare l'intention initiale aux contrôles
+> réellement exposés par `src/ui/`. La mention « non retenu dans la version livrée » signale une
+> action absente de l'interface ; le cas échéant, le levier peut subsister dans le moteur.
+
+| Action | Souris / clavier | Version livrée |
+|---|---|---|
+| Sélectionner un patient | clic sur son sprite | clic sur le plan ou dans la file d'attente |
+| Affecter un patient à un professionnel | glisser-déposer patient → professionnel | non retenu dans la version livrée : sélection du patient puis bouton « Affecter à » (nom du professionnel) |
+| Changer la priorité dans la file | glisser-déposer dans la file d'attente | non retenu dans la version livrée : sélection du patient puis boutons P1 à P5 |
+| Ouvrir / fermer une salle | clic sur la salle puis bouton | non retenu dans la version livrée |
+| Réparer un équipement | clic sur l'équipement puis « Réparer » | bouton « Réparer » dans la carte Équipements |
+| Appeler un remplaçant | bouton « Renfort » (coût immédiat) | non retenu dans la version livrée (levier moteur `callBackup`, utilisé par la stratégie d'équilibrage « Prudente ») |
+| Reporter un patient | clic droit sur le patient → « Reporter » | sélection du patient puis bouton « Reporter le patient » |
+| Pause / reprendre | `Espace` | `Espace` ou bouton |
+| Vitesse | `1` `2` `4` | touches `1`, `2`, `4` ou boutons ×1, ×2, ×4 |
+| Terminer la journée | bouton « Fermer le cabinet » | bouton « Fermer la journée » |
 
 Toutes les actions sont **réversibles ou explicitement coûteuses** ; aucune n'est définitive sans
 confirmation (sauf la fermeture du cabinet).
@@ -102,17 +106,17 @@ confirmation (sauf la fermeture du cabinet).
 
 ## 5. Actions du joueur et coûts
 
-| Action | Effet immédiat | Coût différé |
-|---|---|---|
-| Prioriser un patient | réduit son attente | allonge celle des autres |
-| Ajouter des créneaux | + patients traités | − satisfaction, − qualité (consultations écourtées) |
-| Garder des créneaux tampons | absorbe un imprévu | − patients traités |
-| Affecter un professionnel à une salle | débloque des consultations | surcharge locale → fatigue |
-| Ouvrir une salle | + capacité | + charges, + personnel requis |
-| Réparer un équipement | rétablit les examens | coût + indisponibilité pendant la réparation |
-| Appeler un renfort | + capacité immédiate | coût salarial, endettement |
-| Reporter un patient | désengorge la file | − accès, − réputation |
-| Fermer le cabinet | termine la journée | les patients restants partent sans consultation |
+| Action | Effet immédiat | Coût différé | Version livrée |
+|---|---|---|---|
+| Prioriser un patient | réduit son attente | allonge celle des autres | oui (boutons P1 à P5) |
+| Ajouter des créneaux | + patients traités | − satisfaction, − qualité (consultations écourtées) | non retenu dans la version livrée |
+| Garder des créneaux tampons | absorbe un imprévu | − patients traités | non retenu dans la version livrée |
+| Affecter un professionnel à une salle | débloque des consultations | surcharge locale → fatigue | non retenu dans la version livrée (l'affectation lie le patient au professionnel) |
+| Ouvrir une salle | + capacité | + charges, + personnel requis | non retenu dans la version livrée |
+| Réparer un équipement | rétablit les examens | coût + indisponibilité pendant la réparation | oui (bouton « Réparer », 200 €) |
+| Appeler un renfort | + capacité immédiate | coût salarial, endettement | non retenu dans la version livrée (levier moteur `callBackup`) |
+| Reporter un patient | désengorge la file | − accès, − réputation | oui (bouton « Reporter le patient ») |
+| Fermer le cabinet | termine la journée | les patients restants partent sans consultation | oui (bouton « Fermer la journée ») |
 
 ---
 
@@ -299,21 +303,21 @@ implicite.
 
 ### 11.1 MVP (fin M2)
 
-- [ ] une journée complète jouable de bout en bout
-- [ ] patients qui arrivent, font la queue, consultent, partent
-- [ ] affectation manuelle par glisser-déposer
-- [ ] IPC calculé et affiché
-- [ ] un événement fonctionnel (médecin en retard)
+- [x] une journée complète jouable de bout en bout
+- [x] patients qui arrivent, font la queue, consultent, partent
+- [ ] affectation manuelle par glisser-déposer — non retenu dans la version livrée (affectation manuelle conservée : sélection du patient puis bouton « Affecter à »)
+- [x] IPC calculé et affiché
+- [x] un événement fonctionnel (médecin en retard)
 
 ### 11.2 Version finale (fin M4)
 
-- [ ] campagne de 5 journées avec transmission d'état
-- [ ] les 5 événements et leurs combinaisons
-- [ ] les 5 titres + titre d'échec
-- [ ] pénalités et états d'échec effectifs
-- [ ] test d'équilibrage : aucune stratégie ne domine, la stratégie passive est clairement perdante
-- [ ] dockerisation et démarrage en une commande
-- [ ] rapport PDF (2–3 pages) et vidéo de démonstration (90–120 s)
+- [x] campagne de 5 journées avec transmission d'état
+- [x] les 5 événements et leurs combinaisons
+- [x] les 5 titres + titre d'échec
+- [x] pénalités et états d'échec effectifs
+- [x] test d'équilibrage : aucune stratégie ne domine, la stratégie passive est clairement perdante
+- [x] dockerisation et démarrage en une commande
+- [x] rapport PDF (2–3 pages) et vidéo de démonstration (90–120 s)
 
 ### 11.3 Critère de qualité du score
 

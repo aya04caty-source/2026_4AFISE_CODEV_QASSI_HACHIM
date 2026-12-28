@@ -4,44 +4,48 @@
 <meta charset="utf-8" />
 <title>Clinique sous pression — Rapport de projet M10</title>
 <style>
-  @page { size: A4; margin: 13mm 14mm; }
+  @page { size: A4; margin: 8mm 12mm; }
   * { box-sizing: border-box; }
   body {
     font-family: "Segoe UI", Arial, sans-serif;
-    font-size: 9.3pt;
-    line-height: 1.36;
+    font-size: 9pt;
+    line-height: 1.23;
     color: #1e293b;
     margin: 0;
   }
-  h1 { font-size: 21pt; margin: 0 0 2mm; color: #0f766e; letter-spacing: -0.01em; }
+  h1 { font-size: 19pt; margin: 0 0 1.4mm; color: #0f766e; letter-spacing: -0.01em; }
   h2 {
-    font-size: 11.5pt;
-    margin: 4.2mm 0 1.4mm;
+    font-size: 11pt;
+    margin: 3.2mm 0 1mm;
     color: #0f766e;
     border-bottom: 1.2px solid #99f6e4;
-    padding-bottom: 0.6mm;
+    padding-bottom: 0.5mm;
+    break-after: avoid;
   }
-  h3 { font-size: 9.8pt; margin: 2.4mm 0 0.8mm; color: #334155; }
-  p { margin: 0 0 1.6mm; text-align: justify; }
-  ul { margin: 0 0 1.6mm; padding-left: 4.6mm; }
-  li { margin-bottom: 0.55mm; }
-  .subtitle { font-size: 10.2pt; color: #475569; margin-bottom: 1.2mm; }
-  .meta { font-size: 8.4pt; color: #64748b; border-bottom: 2px solid #0f766e; padding-bottom: 2mm; margin-bottom: 1mm; }
-  .lead { background: #f0fdfa; border-left: 3px solid #0f766e; padding: 1.8mm 2.4mm; margin: 2mm 0; }
-  .video-link { font-size: 9.4pt; margin: 1.4mm 0 2mm; }
-  .placeholder { background: #fef3c7; border: 0.6px dashed #d97706; padding: 0.2mm 1mm; color: #92400e; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
-  table { width: 100%; border-collapse: collapse; margin: 1.2mm 0 2mm; font-size: 8.4pt; }
-  th, td { border: 0.6px solid #cbd5e1; padding: 1.1mm 1.5mm; vertical-align: top; }
+  h3 { font-size: 9.6pt; margin: 1.8mm 0 0.6mm; color: #334155; break-after: avoid; }
+  p { margin: 0 0 1.1mm; text-align: justify; }
+  ul { margin: 0 0 1.1mm; padding-left: 4.2mm; }
+  li { margin-bottom: 0.3mm; }
+  a { color: #0f766e; text-decoration: underline; }
+  .subtitle { font-size: 9.8pt; color: #475569; margin-bottom: 0.8mm; }
+  .meta { font-size: 9pt; color: #64748b; border-bottom: 2px solid #0f766e; padding-bottom: 1.6mm; margin-bottom: 0.8mm; }
+  .lead { background: #f0fdfa; border-left: 3px solid #0f766e; padding: 1.4mm 2mm; margin: 1.6mm 0; }
+  .video-link { font-size: 9pt; margin: 1mm 0 1.6mm; text-align: left; }
+  .video-link a { word-break: break-all; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  table { width: 100%; border-collapse: collapse; margin: 0.8mm 0 1.4mm; font-size: 8pt; line-height: 1.2; break-inside: avoid; }
+  th, td { border: 0.6px solid #cbd5e1; padding: 0.65mm 1.2mm; vertical-align: top; }
+  tr { break-inside: avoid; }
   th { background: #ccfbf1; color: #115e59; text-align: left; font-weight: 600; }
   td.num, th.num { text-align: right; }
-  code { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; background: #f1f5f9; padding: 0 0.7mm; border-radius: 1px; }
-  .small { font-size: 8.1pt; color: #475569; }
-  .tag { display: inline-block; background: #0f766e; color: #fff; border-radius: 3px; padding: 0.3mm 1.6mm; font-size: 8pt; margin-right: 1mm; }
-  .callout { border: 0.8px solid #f59e0b; background: #fffbeb; padding: 1.8mm 2.4mm; margin: 1.6mm 0; }
-  .refs { font-size: 7.9pt; color: #475569; }
-  .refs li { margin-bottom: 0.3mm; }
-  .page-break { break-before: page; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; background: #f1f5f9; padding: 0 0.6mm; border-radius: 1px; }
+  .small { font-size: 9pt; }
+  .tag { display: inline-block; background: #0f766e; color: #fff; border-radius: 3px; padding: 0.2mm 1.4mm; font-size: 8.5pt; margin-right: 1mm; }
+  .refs { font-size: 9pt; color: #475569; }
+  .refs li { margin-bottom: 0.2mm; }
+  .capture { margin: 1.2mm 0 1.6mm; text-align: center; break-inside: avoid; }
+  .capture img { width: 122mm; max-width: 100%; border: 0.6px solid #cbd5e1; border-radius: 1.5px; }
+  .capture figcaption { font-size: 9pt; color: #475569; margin-top: 0.8mm; text-align: center; }
   .keep { break-inside: avoid; }
   strong { color: #0f172a; }
 </style>
@@ -51,7 +55,7 @@
 <h1>Clinique sous pression</h1>
 <p class="subtitle">Jeu sérieux de simulation et de gestion d’une maison de santé pluriprofessionnelle</p>
 <p class="meta">Projet 4AFISE — Human-AI Co-development · Équipe QASSI &amp; HACHIM · Rendu 28 décembre 2026 · Rapport M10</p>
-<p class="video-link"><strong>Vidéo de démonstration :</strong> <span class="placeholder">[COLLER LE LIEN ICI]</span></p>
+<p class="video-link"><strong>Vidéo de démonstration (1 min 57, voix des deux membres, sans sous-titres) :</strong> <a href="https://drive.google.com/file/d/1PDqJctI8ucLRJiPhS6o8NB-sq7f7RCXe/view?usp=sharing">https://drive.google.com/file/d/1PDqJctI8ucLRJiPhS6o8NB-sq7f7RCXe/view?usp=sharing</a></p>
 
 <div class="lead">
   <strong>À retenir.</strong> Le jeu fait éprouver la tension entre accès aux soins, qualité, satisfaction,
@@ -60,14 +64,20 @@
   aucune donnée de santé réelle.
 </div>
 
-<h2>1. Sujet, périmètre et concept</h2>
+<h2>1. Règles du jeu et score</h2>
 <p>
   <em>Clinique sous pression</em> place le joueur à la tête d’une maison de santé française. Une partie
   couvre une journée de 8 h (1 tick = 1 minute) ; une campagne relie cinq journées (lundi → vendredi) au
   cours desquelles trésorerie, fatigue, matériel et réputation se transmettent. Le joueur affecte les
-  patients aux professionnels et aux salles, priorise la file, reporte des patients et répare les
-  équipements. Chaque levier a un coût différé : accélérer augmente l’attente et la fatigue, garder des
-  créneaux tampons réduit le débit.
+  patients aux professionnels, priorise la file, reporte des patients et répare les équipements. Chaque
+  levier a une contrepartie : prioriser un patient fait attendre les autres, reporter coûte de la
+  réputation, réparer coûte de l’argent et du temps.
+</p>
+<p>
+  Chaque journée est notée sur 100 par l’Indice de Performance du Cabinet (IPC) : la moyenne pondérée
+  des cinq piliers, chacun noté de 0 à 100. Si un pilier passe sous 30, l’IPC est multiplié par 0,8 ;
+  sous 15, par 0,6. La note de campagne est la moyenne des IPC journaliers, plus un bonus de progression
+  de 0 à 5 points, plafonnée à 100.
 </p>
 <div class="grid">
   <div>
@@ -93,10 +103,8 @@
   </div>
 </div>
 <p>
-  La note finale de campagne est la moyenne des IPC journaliers réussis, plus un bonus de progression de
-  0 à +5 points. Une pénalité de négligence (×0,8 si un pilier &lt; 30, ×0,6 s’il est &lt; 15) empêche de
-  sacrifier un pilier pour maximiser les autres. Le PRNG seedé rend chaque partie reproductible : même
-  graine et même séquence d’actions donnent le même état final.
+  La pénalité de négligence empêche de sacrifier un pilier pour maximiser les autres. Le PRNG seedé
+  rend chaque partie reproductible : même graine et même séquence d’actions donnent le même état final.
 </p>
 
 <h2>2. Contrôles et modélisation du domaine</h2>
@@ -147,6 +155,10 @@
     </ul>
   </div>
 </div>
+<figure class="capture">
+  <img src="capture-jeu.png" alt="Capture du jeu Clinique sous pression pendant une journée en cours : plan du cabinet, salle d’attente, indicateurs de l’IPC et événements." />
+  <figcaption><strong>Capture — journée en cours (J1, 08:19, en pause).</strong> Plan du cabinet, salle d’attente, indicateurs de l’IPC et événements de la journée.</figcaption>
+</figure>
 
 <h2>3. Architecture et démarche de co-développement</h2>
 <p>
@@ -170,6 +182,27 @@
   par ADR (9 ADR de M0 à M10), et <strong>aucune sortie d’IA acceptée sans vérification</strong> (tests,
   exécution, inspection ou revue humaine). Les règles d’architecture sont outillées par ESLint et par la CI.
 </p>
+<p>
+  <strong>Exemple de cycle avec OpenCode (M8, PR #32).</strong> À partir d’un prompt archivé
+  (<code>docs/prompts/M8-evenements.md</code>), l’agent a produit le code et les tests. En revue, Meryem a
+  demandé des changements : la contagion prévue pendant la vague de grippe ne pouvait jamais se
+  déclencher. Hachim a corrigé la règle et ajouté un test, puis a fusionné la PR.
+</p>
+<h3>Milestones M0 à M10</h3>
+<table>
+  <tr><th>Milestone</th><th>Contenu</th><th>Date réelle</th><th>PR</th></tr>
+  <tr><td>M0 — Cadrage &amp; contrat</td><td>PRD, modèle de domaine, contrat</td><td>1er–8 déc. 2026</td><td>commits directs</td></tr>
+  <tr><td>M1 — Socle technique</td><td>Next.js, Canvas, tests, lint, Docker</td><td>15 déc. 2026</td><td>#14</td></tr>
+  <tr><td>M2 — Fondations déterministes</td><td>PRNG, horloge, identifiants, 1 000 ticks</td><td>15–20 déc. 2026</td><td>#15, #16, #17, #20</td></tr>
+  <tr><td>M3 — Entités et invariants</td><td>Patient, personnel, salles, équipements</td><td>19–20 déc. 2026</td><td>#18, #19</td></tr>
+  <tr><td>M4 — Parcours d’un patient</td><td>Arrivées, consultation, probabilité d’erreur</td><td>20 déc. 2026</td><td>#21, #22</td></tr>
+  <tr><td>M5 — Files et ressources</td><td>File priorisée, patience, abandons</td><td>21 déc. 2026</td><td>#23</td></tr>
+  <tr><td>M6 — Actions et indicateurs</td><td>KPI, calcul de l’IPC</td><td>21 déc. 2026</td><td>#24</td></tr>
+  <tr><td>M7 — MVP</td><td>Journée jouable de bout en bout</td><td>21 déc. 2026</td><td>#28</td></tr>
+  <tr><td>M8 — Événements et équipements</td><td>Cinq événements, réparations, combinaisons</td><td>21 déc. 2026</td><td>#32</td></tr>
+  <tr><td>M9 — Campagne et échecs</td><td>Cinq journées, échecs, rejeu, sauvegarde</td><td>22 déc. 2026</td><td>#37</td></tr>
+  <tr><td>M10 — Équilibrage et livraison</td><td>Équilibrage, Docker/CI, rapport, vidéo</td><td>22–28 déc. 2026</td><td>#43–#46, #49–#53, PR finale</td></tr>
+</table>
 <h3>Retour critique sur la démarche</h3>
 <p>
   La règle des PR de moins de 400 lignes n’a pas été tenue : plusieurs PR dépassent 1 000 lignes, dont celle
@@ -187,8 +220,8 @@
       <li><code>npm run lint</code> et <code>npm run typecheck</code> : OK.</li>
       <li><code>npm run test</code> : <strong>271 tests / 22 fichiers</strong> (domaine, déterminisme, score, campagne, harnais).</li>
       <li><code>npm run test:e2e</code> : <strong>5 parcours Playwright</strong> (journée M7, panne ECG J3 + réparation, campagne J1→J2 + rechargement, rejeu libre, badges de campagne).</li>
-      <li><code>npm run build</code> : build Next.js production OK (route <code>/</code> 25,9 kB, First Load JS 129 kB).</li>
-      <li><code>docker compose up --build -d --wait</code> : conteneur <code>healthy</code>, HTTP 200, utilisateur non-root <code>nextjs</code> (UID 1001), persistance <code>localStorage</code> après rechargement.</li>
+      <li><code>npm run build</code> : build Next.js production OK.</li>
+      <li><code>docker compose up --build -d --wait</code> : conteneur <code>healthy</code>, HTTP 200, persistance <code>localStorage</code> après rechargement.</li>
       <li>CI GitHub Actions : 3 jobs sans secret (<code>quality</code>, <code>e2e</code>, <code>docker</code>).</li>
     </ul>
   </div>
@@ -198,12 +231,12 @@
       <code>npm run balance</code> exécute un simulateur batch headless et déterministe sur
       <strong>20 graines × 3 stratégies</strong> et la campagne complète J1→J5, puis produit
       <code>docs/balance/resultats-m10.csv</code> (300 lignes) et <code>docs/balance/synthese-m10.md</code>.
-      Deux exécutions successives sont identiques au SHA-256 près.
+      Deux exécutions successives donnent des résultats identiques.
     </p>
     <ul class="small">
       <li><strong>Passive</strong> : ne fait rien.</li>
       <li><strong>Active</strong> : affecte et priorise sans dépenser.</li>
-      <li><strong>Prudente</strong> : ajoute rotation (fatigue &lt; 65), réparations et renforts si file ≥ 5.</li>
+      <li><strong>Prudente</strong> : ajoute rotation (fatigue &lt; 65), réparations et renforts si file ≥ 5 ; le renfort n’a pas de bouton dans l’interface et n’existe que dans le moteur (<code>callBackup</code>).</li>
     </ul>
   </div>
 </div>
@@ -251,8 +284,8 @@
 <p class="small">
   <span class="tag">Livrables</span> application Next.js, image Docker standalone, CI, PRD, modèle de domaine,
   9 ADR, prompts archivés, harnais et résultats d’équilibrage (<code>docs/balance/</code>), rapport PDF
-  (<code>rapport/rapport-m10.pdf</code>) et vidéo de démonstration de 90–120 s
-  (<code>rapport/video-demonstration-m10.mp4</code>, lien en ligne : <span class="placeholder">[COLLER LE LIEN ICI]</span>).
+  (<code>rapport/rapport-m10.pdf</code>) et vidéo de démonstration (1 min 57, voix des deux membres, sans
+  sous-titres) en ligne : <a href="https://drive.google.com/file/d/1PDqJctI8ucLRJiPhS6o8NB-sq7f7RCXe/view?usp=sharing">https://drive.google.com/file/d/1PDqJctI8ucLRJiPhS6o8NB-sq7f7RCXe/view?usp=sharing</a>.
 </p>
 <ol class="refs">
   <li><code>docs/prd.md</code> — spécification produit (boucle de jeu, score, événements, titres, critères §11).</li>

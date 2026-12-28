@@ -116,11 +116,10 @@ Aucune variable d'environnement ni secret n'est requis.
 ### Livrables M10
 
 - **Rapport de projet** (PDF 3 pages A4) : [`rapport/rapport-m10.pdf`](rapport/rapport-m10.pdf)
-  (source : [`rapport/rapport-m10.html`](rapport/rapport-m10.html)).
-- **Vidéo de démonstration** (1 min 49 s, 1280×720, H.264/AAC, voix off et sous-titres français) :
-  [`rapport/video-demonstration-m10.mp4`](rapport/video-demonstration-m10.mp4) —
-  sous-titres [`rapport/sous-titres-video-m10.srt`](rapport/sous-titres-video-m10.srt),
-  description [`rapport/video-m10-description.md`](rapport/video-m10-description.md).
+  (source : [`rapport/rapport-m10.html`](rapport/rapport-m10.html), capture :
+  [`rapport/capture-jeu.png`](rapport/capture-jeu.png)).
+- **Vidéo de démonstration** (1 min 57, voix des deux membres, sans sous-titres) :
+  <https://drive.google.com/file/d/1PDqJctI8ucLRJiPhS6o8NB-sq7f7RCXe/view?usp=sharing>.
 - **Vérification finale M10** (commandes, résultats, PRD §11.2–11.3, écarts) :
   [`docs/verification-m10.md`](docs/verification-m10.md).
 - **Équilibrage** : [`docs/balance/synthese-m10.md`](docs/balance/synthese-m10.md),
@@ -151,7 +150,7 @@ Aucune variable d'environnement ni secret n'est requis.
 ├── .github/
 │   ├── CODEOWNERS            propriété du code
 │   └── workflows/ci.yml      lint, types, tests, build, e2e, Docker
-└── rapport/                  rapport PDF, vidéo de démonstration, sous-titres
+└── rapport/                  rapport PDF et sa source HTML, capture du jeu
 ```
 
 | Couche | Responsable | Règle |
@@ -167,7 +166,7 @@ Aucune variable d'environnement ni secret n'est requis.
 - [`docs/adr/`](docs/adr/) — décisions et justifications (ADR-0007, 0008, 0009 acceptés en M10)
 - [`docs/verification-m10.md`](docs/verification-m10.md) — vérification finale M10 et écarts tracés
 - [`docs/balance/synthese-m10.md`](docs/balance/synthese-m10.md) — synthèse d'équilibrage M10
-- [`rapport/rapport-m10.pdf`](rapport/rapport-m10.pdf) et [`rapport/video-demonstration-m10.mp4`](rapport/video-demonstration-m10.mp4) — livrables de projet
+- [`rapport/rapport-m10.pdf`](rapport/rapport-m10.pdf), [`rapport/rapport-m10.html`](rapport/rapport-m10.html), [`rapport/capture-jeu.png`](rapport/capture-jeu.png) et [vidéo de démonstration](https://drive.google.com/file/d/1PDqJctI8ucLRJiPhS6o8NB-sq7f7RCXe/view?usp=sharing) (1 min 57, voix des deux membres, sans sous-titres) — livrables de projet
 - [`docs/prompts/`](docs/prompts/) — prompts structurés et vérifications consignées
 
 ## Équipe
