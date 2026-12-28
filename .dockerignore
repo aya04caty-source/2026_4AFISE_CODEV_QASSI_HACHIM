@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.github
+coverage
+test-results
+playwright-report
+blob-report
+*.tsbuildinfo
+*.log
+.env*
+README.md
+docs
+rapport

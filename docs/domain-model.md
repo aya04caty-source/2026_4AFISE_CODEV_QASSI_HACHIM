@@ -188,6 +188,74 @@ difficulté. Le jeu se durcit par le succès, sans réglage artificiel de diffic
 
 Ces valeurs sont **paramétrables** et vivent dans une configuration typée, pas dans le code.
 
+### 5.2 Configuration des systèmes P1 et P5 (M4)
+
+- **Arrivées (P1)** — `src/domain/systems/arrivals.config.ts` : taux horaires
+  `[7, 6, 4, 3, 3, 3, 2, 2]` (pic 8 h–10 h), réputation 0–100 modulée linéairement de ×0,5 à ×1,5
+  (neutre à 50), âge 18–90, pondérations motifs / priorités / équipements. Chaque minute ouverte,
+  un tirage de Bernoulli dans le flux PRNG `arrivals` décide d'une arrivée ; hors ouverture, aucun
+  patient n'est créé et aucun aléa n'est consommé.
+- **Consultation (P5)** — `src/domain/systems/consultation.config.ts` : durées de base du tableau §5.1,
+  facteurs de vitesse (×1 à ×0,5) et de fatigue (×1 à ×1,5), consultation **écourtée** = moitié de la
+  durée (minimum 1 min). Probabilité d'erreur = `base × (1 − 0,75 × compétence) × (1 + 0,5 × fatigue)`,
+  ×3 dès la fatigue ≥ 80, ×2 si écourtée, bornée à 0,9. Elle est figée au démarrage et l'erreur est
+  tirée à la fin dans le flux PRNG `quality`.
+- **Fin de consultation** : le patient passe en `billing` ; la salle et le professionnel sont libérés.
+
+### 5.3 Configuration de la journée jouable (M7)
+
+- **Boucle P1–P9** — `src/domain/systems/day.ts`, configurée par `src/domain/systems/day.config.ts` :
+  équipe (2 médecins, 1 infirmier, 1 secrétaire, 1 technicien), salles (accueil, salle d'attente
+  capacité 12, 2 cabinets, salle d'examen, laboratoire, caisse), équipements (ECG, écho, analyseur).
+  Accueil 2 min, facturation 2 min, départ 1 min, examen 10 min.
+- **Affectation** : uniquement sur décision du joueur (`assignPatient`), avec contrôle du rôle
+  autorisé par motif, de la disponibilité et de l'équipement requis. La file ne se vide jamais seule.
+- **Tarifs par acte** : consultation 25 €, suivi chronique 30 €, vaccination 15 €, examen 40 €,
+  urgence légère 35 € (en centimes dans la configuration).
+- **Événement « médecin en retard »** : au jour 1 uniquement, Dr Martin est indisponible 90 min
+  à partir du démarrage ; il redevient disponible automatiquement à la fin de l'événement.
+- **Fin de journée** : à 16:00 ou sur `endDay`, les patients en attente partent sans consultation
+  (comptés comme abandons), les consultations en cours sont menées à terme, les ressources sont libérées.
+
+### 5.4 Événements et équipements (M8)
+
+- **Catalogue** — `src/domain/events/events.config.ts` : cinq définitions horodatées, calendrier
+  J1–J3, combinaisons J4/J5 et réglages chiffrés (voir ADR-0007). Le tirage utilise le flux PRNG
+  `events` et reste déterministe.
+- **Effets simulés** : vague de grippe (`arrivalRate ×2,5`, consultations `+5 min`, satisfaction
+  d'attente ×1,5, contagion si la salle d'attente est saturée — occupants = capacité) ; panne ECG (`ecg-1` non opérationnel
+  240 min, examens ECG bloqués) ; médecin en retard (90 min) ; contrôle surprise (note de conformité
+  sur les 4 h précédentes, delta de réputation) ; patient mystère (patient atypique injecté dans le
+  parcours).
+- **Réparation payante** : `repairEquipment` coûte 200 € (recalibré en M10, ADR-0009) et planifie la
+  remise en service 30 min plus tard ; elle peut accélérer la remise en service automatique sans
+  double paiement.
+- **Projection** : `Snapshot.activeEvents` et `Snapshot.equipment` exposent les événements en cours
+  et l’état des équipements (opérationnel, fin de réparation) à l’interface.
+
+### 5.5 Campagne, échecs et rejeu (M9)
+
+- **Configuration** — `src/domain/systems/campaign.config.ts` : 5 journées, écart de graine
+  `daySeedStride`, seuils d’échec (faillite < −500 000 centimes, 2 démissions, erreurs > 15 % sur
+  2 jours consécutifs, 3 non-conformités majeures), bonus de progression `[0 ; +5]` pour une
+  amélioration de 20 points entre premier et dernier IPC, plafond de note 100.
+- **Transmission** — `DayCarryOver` transmet trésorerie, réputation, fatigue brute par
+  professionnel, professionnels démissionnaires (absents) et équipements cassés avec
+  indisponibilité restante. Un professionnel de l’équipe de base dont la fatigue atteint 80 en fin
+  de journée démissionne. Les renforts temporaires et l’état des salles ne sont pas transmis.
+- **Échecs** — la campagne s’arrête dès une faillite (trésorerie) ou la troisième non-conformité
+  majeure en cours de journée, et en fin de journée sur 2 démissions cumulées ou 2 jours
+  consécutifs à plus de 15 % d’erreurs. Priorité : faillite > effondrement > scandale >
+  retrait d’agrément. L’explication est portée par `CampaignFailureView`.
+- **Rejeu** — `replayDay` restaure le point de départ de la journée (échec effacé). Une journée
+  déjà réussie peut être rejouée librement (`CampaignView.replaying`), mais seul l’état de sa
+  première réussite alimente l’historique, la note finale et `nextDay`.
+- **Note finale** — moyenne des IPC des journées réussies (arrondie à 0,1) + bonus de progression
+  linéaire borné `[0 ; +5]`, plafonnée à 100.
+- **Sauvegarde** — `serializeCampaignState` / `deserializeCampaignState` sérialisent l’état complet
+  pour le `localStorage` du navigateur (adaptateur injecté dans le moteur, restauration après
+  montage React).
+
 ---
 
 ## 6. Contraintes du domaine
@@ -232,15 +300,15 @@ accumulation d'actions.
 | `attenteMoyenne` | moyenne des `tempsAttente` des patients partis | Accès |
 | `tauxAbandon` | patients partis sans consultation / arrivés | Accès |
 | `delaiRdv` | jours avant le prochain créneau disponible | Accès |
-| `tauxErreur` | consultations en erreur / consultations | Qualité |
+| `tauxErreur` | consultations en erreur / consultations (qualité 0 si aucune consultation) | Qualité |
 | `suiviChroniques` | suivis réalisés / suivis attendus | Qualité |
-| `satisfactionMoyenne` | moyenne des `satisfaction` | Satisfaction |
+| `satisfactionMoyenne` | moyenne des `satisfaction` ; un abandon compte comme un échantillon à 0 | Satisfaction |
 | `margeJour` | recettes − charges variables − charges fixes au prorata | Viabilité |
 | `fatigueMoyenne` | moyenne des `fatigue` | Bien-être |
 | `heuresSup` | minutes au-delà de la vacation | Bien-être |
-| `coordination` | `1 − (temps morts + conflits de salle) / temps total` | Titre |
-| `resilience` | inverse du temps de retour à la normale après un pic | Titre |
-| `prudence` | marge + respect du budget d'urgence + conformité | Titre |
+| `coordination` | `1 − (minutes mortes + minutes bloquées faute de salle) / minutes-personnel disponibles` ; temps mort = professionnel disponible sans patient alors qu'un patient éligible attend et qu'une salle admissible est libre (`day-metrics.ts`) | Titre |
+| `resilience` | temps moyen (minutes) entre le pic de pression d'un événement actif (`file + (100 − satisfaction) / 100`) et le retour à une file ≤ 1 avec satisfaction ≥ 70 ; 0 si jamais dégradé, paliers `resilience` | Titre |
+| `prudence` | moyenne de la marge (`margeJour`), du budget d'urgence (réparations + renforts cumulés) et de la conformité (échecs au contrôle surprise) | Titre |
 
 Le détail des seuils et des pondérations est dans le [PRD §6](prd.md#6-système-de-score).
 
@@ -260,7 +328,7 @@ Evenement {
 
 | Événement | Modificateurs |
 |---|---|
-| Vague de grippe | `tauxArrivee ×2,5`, `dureeConsultation +5`, seuil de contagion abaissé |
+| Vague de grippe | `tauxArrivee ×2,5`, `dureeConsultation +5`, contagion si salle d'attente saturée |
 | Panne ECG | `equipement(ecg).operationnel = false` |
 | Médecin en retard | `professionnel.disponible = false` pendant 90 min |
 | Contrôle surprise | lit le **journal** des 4 h précédentes (attente, pauses, conformité) |
