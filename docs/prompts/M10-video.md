@@ -1,5 +1,11 @@
 ﻿# M10 — Vidéo de démonstration (issue #41)
 
+> **Note (28 décembre 2026) — archive historique.** Les fichiers `rapport/video-demonstration-m10.mp4`,
+> `rapport/sous-titres-video-m10.srt` et `rapport/video-m10-description.md` ont été retirés du dépôt.
+> La vidéo finale (1 min 57, voix des deux membres, sans sous-titres) est en ligne :
+> <https://drive.google.com/file/d/1PDqJctI8ucLRJiPhS6o8NB-sq7f7RCXe/view?usp=sharing>. Les références
+> ci-dessous décrivent l'état de la tâche à sa date.
+
 ## Objectif
 
 Produire une vidéo MP4 de 90 à 120 secondes, en français, montrant l'application réelle

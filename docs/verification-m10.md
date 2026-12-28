@@ -8,6 +8,11 @@ Playwright 1.66.1 (Microsoft Edge/Chromium headless), ffmpeg 4.1.0 pour la vidé
 **Périmètre :** `develop` après fusions #43 (`c96d262`), #44 (`d65b1d7`), #45 (`abc77d8`),
 #46 (`c17ff9c`), #49 (`d0eb431`), #50 (`5577771`), #51 (`cd5ec72`) et #52 (`b1a17b6`).
 
+> **Mise à jour du 28 décembre 2026 — rendu final.** La vidéo finale (1 min 57, voix des deux membres,
+> sans sous-titres) est en ligne : <https://drive.google.com/file/d/1PDqJctI8ucLRJiPhS6o8NB-sq7f7RCXe/view?usp=sharing>.
+> Le rapport intègre ce lien et une capture du jeu ; les anciens fichiers vidéo locaux ont été retirés du
+> dépôt. Les constats ci-dessous restent l'historique de la vérification M10.
+
 ## 1. État des lots M10
 
 | Issue | Branche / PR | État | Contenu vérifié |
